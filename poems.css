@@ -261,6 +261,10 @@ html { scroll-behavior: smooth; }
 /* the images' full strength is set here, poems.js multiplies it by how far in each one is */
 .journey .room { --peak: .3; }
 .journey .room-icarus { --peak: .26; }
+/* Folded: the two dark paintings a touch fainter so the words stay clear */
+.journey .room-nightmare, .journey .room-ophelia { --peak: .24; }
+/* Hope is tall: keep her blindfolded head in the frame, not the middle of the canvas */
+.journey .room-hope { object-position: 50% 18%; }
 @media (max-width: 760px) {
   .journey::after { background: rgba(246, 243, 236, .42); }
 }

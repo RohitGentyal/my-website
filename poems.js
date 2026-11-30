@@ -11,7 +11,14 @@ const POEMS = [
   {
     slug: "folded",
     title: "Folded",
-    // no pictures yet: it reads on bare paper
+    // the picture on its card: the flowers (old masters, public domain, from Wikimedia Commons)
+    cover: "vase",
+    // one picture per section (assets/poems/folded), faint behind the words; null leaves bare paper:
+    // I–II Jan van Huysum's flowers (the handkerchief, the thorns, the flower), III Watts' Hope (blindfolded),
+    // IV bare (she lets go), V Fuseli's Nightmare (the nights grew teeth), VI bare (the sneeze, the letter),
+    // VII–VIII Fournier's Funeral of Shelley (the pyre, the father), IX bare (one drop), X Millais' Ophelia
+    // (buried under flowers), XI–XII bare (she came; the handkerchief)
+    art: ["vase", "vase", "hope", null, "nightmare", null, "pyre", "pyre", null, "ophelia", null, null],
     lines: [
     "I always carried a handkerchief.",
     "Ironed. Folded into a small square.",
@@ -578,10 +585,22 @@ const POEMS = [
   function journey(poem) {
     if (!poem.art) return;
     const rooms = [];
-    const stanzas = list.querySelectorAll(".stanza");
+    // the parts the art follows: each stanza, or in a poem with "✦" sections each whole section (its
+    // first stanza to its last), so a picture stays for the whole part, not one short stanza
+    const parts = [];
+    list.querySelectorAll(".stanza").forEach((st) => {
+      if (st.classList.contains("soft") && parts.length) parts[parts.length - 1][1] = st;
+      else parts.push([st, st]);
+    });
     // the first room already shows behind the poem's opening, so the walk starts at its title
     const opening = list.querySelector(".poem-head");
-    poem.art.forEach((name, n) => { if (name && stanzas[n]) rooms.push({ name, el: stanzas[n], from: n === 0 ? opening : stanzas[n] }); });
+    poem.art.forEach((name, n) => {
+      if (!name || !parts[n]) return;
+      const last = rooms[rooms.length - 1];
+      // the same picture named for the next part too stays up through both
+      if (last && last.name === name && last.n === n - 1) { last.el = parts[n][1]; last.n = n; return; }
+      rooms.push({ name, n, el: parts[n][1], from: n === 0 ? opening : parts[n][0] });
+    });
     if (!rooms.length) return;
     const layer = document.createElement("div");
     layer.className = "journey";
