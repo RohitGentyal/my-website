@@ -191,6 +191,9 @@ html { scroll-behavior: smooth; }
 .poem .stanza span { display: block; text-wrap: pretty; padding-left: 1.2em; text-indent: -1.2em; }
 /* between stanzas, the poster's ✦, small and in sky */
 .poem .stanza + .stanza::before { content: "✦"; display: block; margin: 34px 0 30px; text-align: center; font: 12px/1 var(--sans); color: var(--sky); opacity: .75; }
+/* a pause inside a section: one blank line, no ✦ */
+.poem .stanza + .stanza.soft { margin-top: 1.75em; }
+.poem .stanza + .stanza.soft::before { content: none; }
 /* the first letter is cut like an inscription: an upright Roman capital in sky, two lines tall */
 /* the two lines beside the initial start flush against it */
 .poem .stanza:first-child span:nth-child(-n+2) { text-indent: 0; padding-left: 0; }
