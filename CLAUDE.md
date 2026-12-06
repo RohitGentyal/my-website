@@ -155,10 +155,10 @@ Earlier (2026-10-27): scroll parallax, larger type, darker greys, link hover und
 - an automatic day/night cycle on a hidden timer (a minute of day, a minute of night): tried 2026-10-29, I didn't like it
 - a cursor trail (2026-11-02): tried a thin rainbow line, a striped rainbow band, then a rainbow mist with sparkles from the arrow's lower end; I had it removed
 
-## Playground door, the paper plane (2026-12-06, my ask; COMMITTED, NOT PUSHED)
+## Playground door, the paper plane (2026-12-06, my ask; LIVE)
 
 - A paper dart lies on the hill's grass just uphill of the sandy path (`plane.js`; scene.js publishes the spot as `window.hillPlane` right after `drawPath()`, using no random numbers so the painting is unchanged; 53% across on desktop, 70% on phones). Lying flat in perspective, moonlit at night (filter on the small plane only). Hover: it lifts and noses up, an italic "Playground" tag appears (always shown on touch screens).
 - Click: it hops off and flies out of the top right, is gone for a moment, comes back in from the left swinging down to the middle and growing to half the screen, then unfolds flat (clip-path from the dart's outline to the whole screen) into one sheet of cream paper with its creases, and opens the playground at `#plane`, where that sheet tears down the middle (the playground's `play.js`). ~3.1 s. Reduced motion: goes straight there. Back button puts it back on the grass.
 - Footer Work column: Vantyx, Genzo ↗, Playground (plain link).
-- **Not pushed on purpose:** the plane points at https://rohitgentyal-playground.vercel.app/, which doesn't exist until the playground is deployed (Node.js is missing on this PC, so `npx vercel` can't run). Deploy the playground first, fix the address in `plane.js` and the footer if Vercel gives a different one, then push.
+- **Live (2026-12-06):** the playground is at https://rohitgentyal-playground.vercel.app (Vercel project `rohitgentyal-playground`, deployed by hand from `Desktop/work/playground` with `npx vercel@latest deploy --prod --yes`; not connected to Git, so redeploy after changes).
 - Local preview without Node: `my-website-local` (:5177) and `playground` (:5176) in `../.claude/launch.json` run `../.claude/static-serve.js` on Adobe's bundled node.exe. On localhost the plane goes to :5176.
