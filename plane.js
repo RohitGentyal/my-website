@@ -261,6 +261,97 @@
   }
   btn.addEventListener("click", fly);
 
+  // ------------------------------------------------------------ home again
+  // Back from the playground (#back): the hill opens with the playground's graph paper
+  // over it (html.from-play, from the first paint). The paper closes back into the cut,
+  // right end first and left end last (the way in, backwards), the hill shows through,
+  // and the plane glides in from the top left and settles on its spot on the grass.
+  const root = document.documentElement;
+  if (root.classList.contains("from-play")) {
+    const W = innerWidth, H = innerHeight, yL = H * 0.4, yR = H * 0.56;
+    const layer = document.createElement("div");
+    layer.className = "flight";
+    layer.innerHTML = `
+      <svg class="flight-slit" width="${W}" height="${H}">
+        <defs><pattern id="pb-grid" width="28" height="28" patternUnits="userSpaceOnUse" x="-1" y="-1">
+          <rect width="28" height="28" fill="#f3efe4"/><path d="M0 0H28M0 0V28" stroke="rgba(52,86,160,.085)" stroke-width="2"/></pattern></defs>
+        <polygon fill="url(#pb-grid)" points="0,${-H} ${W},${-H} ${W},${2 * H} 0,${2 * H}"/><polyline class="edge e1"/><polyline class="edge e2"/>
+        <line class="cut" x1="0" y1="${yL}" x2="${W}" y2="${yR}" style="opacity:0"/>
+      </svg>
+      <svg class="flight-trail" width="${W}" height="${H}"><polyline/></svg>
+      <div class="flight-plane" style="visibility:hidden">${DART}</div>`;
+    document.body.appendChild(layer);
+    root.classList.remove("from-play"); // the svg paper has taken over from the css one
+    btn.classList.add("gone");
+    history.replaceState(null, "", location.pathname + location.search);
+    const slit = layer.querySelector("polygon"), e1 = layer.querySelector(".e1"), e2 = layer.querySelector(".e2"), cut = layer.querySelector(".cut");
+    const trail = layer.querySelector(".flight-trail polyline"), fp = layer.querySelector(".flight-plane");
+
+    let started = false;
+    const go = () => {
+      if (started) return;
+      started = true;
+      // where it lands: its spot on the grass, in screen coordinates
+      const body = btn.querySelector(".plane-body"), br = body.getBoundingClientRect();
+      const w0 = Math.max(btn.offsetWidth, 40), big = Math.round(w0 * 2.2), bigH = big * 0.6;
+      fp.style.width = big + "px";
+      const spot = [br.left + br.width / 2, br.top + br.height / 2];
+      const PATH = [[-big, H * 0.14], [W * 0.2, H * 0.22], [spot[0] - W * 0.16, spot[1] - H * 0.16], [spot[0] - w0 * 0.6, spot[1] - 6], spot];
+      const T_CLOSE = 820, PLANE_AT = 560, T_LAND = 1250;
+      const t0 = performance.now();
+      let pts = [];
+      const head = (p) => {
+        const a = spline(PATH, clamp(p - 0.003, 0, 1)), b = spline(PATH, clamp(p + 0.003, 0, 1));
+        return Math.atan2(b[1] - a[1], b[0] - a[0]);
+      };
+      function frame(now) {
+        const t = now - t0;
+        // the paper closes into the cut: right end first, the left end last
+        const c = clamp(t / T_CLOSE, 0, 1);
+        const gl = (1 - easeInOut(clamp(c / 0.88, 0, 1))) * H * 1.1, gr = (1 - easeInOut(clamp((c - 0.12) / 0.88, 0, 1))) * H * 1.1;
+        if (c < 1) {
+          const top = `0,${(yL - gl).toFixed(1)} ${W},${(yR - gr).toFixed(1)}`, bot = `${W},${(yR + gr).toFixed(1)} 0,${(yL + gl).toFixed(1)}`;
+          slit.setAttribute("points", top + " " + bot);
+          e1.setAttribute("points", top); e2.setAttribute("points", bot);
+        } else if (slit.isConnected) {
+          slit.remove(); e1.remove(); e2.remove();
+        }
+        // the cut glints as it seals, then heals over
+        cut.style.opacity = String(c < 0.75 ? 0 : c < 1 ? (c - 0.75) * 4 : Math.max(0, 1 - (t - T_CLOSE) / 380));
+        // the plane glides home, slowing as it comes down, and lands level
+        const lt = t - PLANE_AT;
+        if (lt >= 0) {
+          const k = clamp(lt / T_LAND, 0, 1), p = 1 - Math.pow(1 - k, 2.6);
+          if (k < 1) {
+            fp.style.visibility = "";
+            const [x, y] = spline(PATH, p);
+            const level = Math.pow(clamp((k - 0.6) / 0.4, 0, 1), 2);
+            const ang = mix(head(p), -0.24, level) + Math.sin(now / 120) * 0.03 * (1 - k);
+            const size = mix(w0 * 1.5, w0, p), s = size / big;
+            fp.style.transform = `translate3d(${(x - big / 2).toFixed(2)}px, ${(y - bigH / 2).toFixed(2)}px, 0) rotate(${ang.toFixed(4)}rad) scale(${s.toFixed(4)}, ${(s * mix(1, 0.62, level)).toFixed(4)})`;
+            pts.push(x.toFixed(1) + "," + y.toFixed(1));
+            if (pts.length > 60) pts.shift();
+            trail.setAttribute("points", pts.join(" "));
+          } else {
+            // touchdown: the real plane takes over on the grass and settles with a small dip
+            layer.remove();
+            btn.classList.remove("gone");
+            btn.querySelector(".plane-body").animate(
+              [{ translate: "0 0", rotate: "0deg" }, { translate: "0 3px", rotate: "6deg", offset: 0.35 }, { translate: "0 0", rotate: "0deg" }],
+              { duration: 520, easing: "cubic-bezier(.3, .7, .4, 1)" });
+            return;
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    };
+    // start once the hill is painted (scene.js tells us where the plane lies); never wait long
+    const ready = () => setTimeout(go, 160);
+    if (window.hillPlane) ready(); else window.addEventListener("hillplane", ready, { once: true });
+    setTimeout(go, 2500);
+  }
+
   // coming back with the browser's Back button: the plane is on the grass again
   window.addEventListener("pageshow", (e) => {
     if (!e.persisted) return;

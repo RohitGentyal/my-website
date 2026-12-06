@@ -737,3 +737,5 @@ a.hob { color: var(--ink); }
 /* the painted plane is one image (plane.js paints it once) */
 .plane img, .flight-plane img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
 .flight-plane img { height: auto; aspect-ratio: 100 / 60; }
+/* back from the playground (#back): its graph paper covers the hill from the first paint until plane.js closes it */
+.from-play body::after { content: ""; position: fixed; inset: 0; z-index: 60; background-color: #f3efe4; background-image: linear-gradient(rgba(52, 86, 160, .085) 1px, transparent 1px), linear-gradient(90deg, rgba(52, 86, 160, .085) 1px, transparent 1px); background-size: 28px 28px; background-position: -1px -1px; }
