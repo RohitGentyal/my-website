@@ -986,6 +986,15 @@
     live = []; rocks = []; casters = [];
     drawSlope();
     const path = drawPath();
+    // the paper plane (plane.js) rests on the grass just uphill of the path; tell it where
+    // (no random numbers used here, so the painting stays exactly as it was)
+    {
+      const pts = pathPoints(), tx = (narrow ? 0.7 : 0.53) * W;
+      const [px, py] = pts.reduce((a, b) => (Math.abs(b[0] - tx) < Math.abs(a[0] - tx) ? b : a));
+      const d = depth(py, px);
+      window.hillPlane = { x: px, y: py - lerp(5, 34, d) * S - 6 * S, s: S * lerp(0.8, 1.15, d) };
+      window.dispatchEvent(new Event("hillplane"));
+    }
     drawRocks();
     drawClumps();
     drawTufts();

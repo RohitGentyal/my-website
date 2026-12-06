@@ -678,3 +678,49 @@ a.hob { color: var(--ink); }
 .meadow-clouds .cl canvas { position: absolute; left: 0; top: 0; }
 .foot s::after { transition: background-color 2.8s cubic-bezier(.65, 0, .35, 1); }
 @media (prefers-reduced-motion: reduce) { :root.themed { transition: none; } }
+
+/* ---------------------------------------------------------------- the paper plane (plane.js)
+   The door to the playground: a paper dart lying on the grass just uphill of the path
+   (scene.js says where). Click it and it flies; see plane.js. */
+.plane {
+  position: absolute; z-index: 1;
+  width: calc(74px * var(--s, 1)); height: calc(74px * var(--s, 1) * .6);
+  translate: -50% -100%;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.plane[hidden] { display: none; }
+.plane-body { position: absolute; inset: 0; transform-origin: 50% 80%; transform: perspective(260px) rotateX(46deg) rotateZ(-14deg); transition: transform .6s cubic-bezier(.34, 1.56, .64, 1), filter 2.8s cubic-bezier(.65, 0, .35, 1); }
+.plane svg, .flight-plane svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.plane .w1, .flight-plane .w1 { fill: #f7f3e8; }
+.plane .w2, .flight-plane .w2 { fill: #e4ddca; }
+.plane .crease, .flight-plane .crease { fill: none; stroke: rgba(60, 50, 30, .28); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.plane-shadow { position: absolute; left: 8%; right: 4%; bottom: -6%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 40, 10, .42), rgba(20, 40, 10, 0)); transition: transform .6s cubic-bezier(.22, 1, .36, 1), opacity .6s; }
+/* it wants to go: lifts off the grass a little and noses up */
+.plane:hover .plane-body, .plane:focus-visible .plane-body { transform: translateY(-7px) perspective(260px) rotateX(22deg) rotateZ(-10deg); }
+.plane:hover .plane-shadow, .plane:focus-visible .plane-shadow { transform: scale(.75); opacity: .6; }
+.plane:focus-visible { outline: none; }
+.plane:focus-visible .plane-tag { outline: 1.5px solid #fffbea; outline-offset: 3px; border-radius: 4px; }
+.plane-tag {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 4px;
+  font: italic 400 17px/1 var(--serif); color: #fffbea; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(20, 36, 8, .6), 0 0 12px rgba(20, 36, 8, .4);
+  opacity: 0; transition: opacity .3s, translate .4s cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.plane:hover .plane-tag, .plane:focus-visible .plane-tag { opacity: 1; translate: -50% 0; }
+/* moonlit at night, like the grass it lies on */
+[data-theme="night"] .plane-body { filter: brightness(.66) saturate(.85); }
+.plane.gone { visibility: hidden; }
+@media (hover: none) { .plane-tag { opacity: 1; translate: -50% 0; font-size: 15px; } }
+
+.flight { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.flight-plane { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .22)); }
+.flight-plane svg { height: auto; aspect-ratio: 100 / 60; }
+.flight-sheet {
+  position: absolute; inset: 0; visibility: hidden;
+  background-color: #f7f3e8;
+  /* the creases the plane leaves in the paper: the middle fold, the nose folds and the wings (the same sheet the playground tears) */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.07' stroke-width='.35' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0 50H100M100 50L64 0M100 50L64 100M100 50L22 0M100 50L22 100'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='.35' vector-effect='non-scaling-stroke' transform='translate(0 .25)'%3E%3Cpath d='M0 50H100M100 50L64 0M100 50L64 100M100 50L22 0M100 50L22 100'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
