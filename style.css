@@ -684,7 +684,7 @@ a.hob { color: var(--ink); }
    (scene.js says where). Click it and it flies; see plane.js. */
 .plane {
   position: absolute; z-index: 1;
-  width: calc(74px * var(--s, 1)); height: calc(74px * var(--s, 1) * .6);
+  width: max(60px, calc(74px * var(--s, 1))); height: calc(max(60px, calc(74px * var(--s, 1))) * .6);
   translate: -50% -100%;
   padding: 0; border: 0; background: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -692,10 +692,7 @@ a.hob { color: var(--ink); }
 .plane[hidden] { display: none; }
 .plane-body { position: absolute; inset: 0; transform-origin: 50% 80%; transform: perspective(260px) rotateX(46deg) rotateZ(-14deg); transition: transform .6s cubic-bezier(.34, 1.56, .64, 1), filter 2.8s cubic-bezier(.65, 0, .35, 1); }
 .plane svg, .flight-plane svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.plane .w1, .flight-plane .w1 { fill: #f7f3e8; }
-.plane .w2, .flight-plane .w2 { fill: #e4ddca; }
-.plane .crease, .flight-plane .crease { fill: none; stroke: rgba(60, 50, 30, .28); stroke-width: .8; vector-effect: non-scaling-stroke; }
-.plane-shadow { position: absolute; left: 8%; right: 4%; bottom: -6%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 40, 10, .42), rgba(20, 40, 10, 0)); transition: transform .6s cubic-bezier(.22, 1, .36, 1), opacity .6s; }
+.plane-shadow { position: absolute; left: 8%; right: 4%; bottom: -6%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, var(--plane-shade, rgba(28, 70, 46, .45)), transparent); transition: background 2.8s cubic-bezier(.65, 0, .35, 1), transform .6s cubic-bezier(.22, 1, .36, 1), opacity .6s; }
 /* it wants to go: lifts off the grass a little and noses up */
 .plane:hover .plane-body, .plane:focus-visible .plane-body { transform: translateY(-7px) perspective(260px) rotateX(22deg) rotateZ(-10deg); }
 .plane:hover .plane-shadow, .plane:focus-visible .plane-shadow { transform: scale(.75); opacity: .6; }
@@ -711,11 +708,12 @@ a.hob { color: var(--ink); }
 .plane:hover .plane-tag, .plane:focus-visible .plane-tag { opacity: 1; translate: -50% 0; }
 /* moonlit at night, like the grass it lies on */
 [data-theme="night"] .plane-body { filter: brightness(.66) saturate(.85); }
+[data-theme="night"] .plane { --plane-shade: rgba(10, 20, 60, .55); } /* shade tinted like the hill's: teal-green by day, deep blue under the moon */
 .plane.gone { visibility: hidden; }
 @media (hover: none) { .plane-tag { opacity: 1; translate: -50% 0; font-size: 15px; } }
 
 .flight { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
-.flight-plane { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .22)); }
+.flight-plane { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; filter: drop-shadow(0 12px 16px rgba(20, 40, 70, .2)); }
 .flight-plane svg { height: auto; aspect-ratio: 100 / 60; }
 .flight-sheet {
   position: absolute; inset: 0; visibility: hidden;
@@ -724,3 +722,11 @@ a.hob { color: var(--ink); }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.07' stroke-width='.35' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0 50H100M100 50L64 0M100 50L64 100M100 50L22 0M100 50L22 100'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='.35' vector-effect='non-scaling-stroke' transform='translate(0 .25)'%3E%3Cpath d='M0 50H100M100 50L64 0M100 50L64 100M100 50L22 0M100 50L22 100'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 100% 100%;
 }
+/* the wind-up before take-off: plane.js sets --dip 0 → 1 → 0 */
+.plane-body { translate: 0 calc(var(--dip, 0) * 3px); rotate: calc(var(--dip, 0) * 9deg); scale: calc(1 - var(--dip, 0) * .06); }
+.flight-trail { position: absolute; inset: 0; overflow: visible; }
+.flight-trail polyline { fill: none; stroke: #fffbea; stroke-opacity: .85; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .1 9; filter: drop-shadow(0 0 3px rgba(255, 251, 234, .5)); }
+/* the sheet catches the light as it flattens: a soft sweep that fades out */
+.flight-sheet i { position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 70%) no-repeat; background-size: 220% 100%; background-position: calc(120% - var(--flat, 0) * 140%) 0; opacity: calc(1 - var(--flat, 0) * .6); }
+/* the lower wing's shade, carried over from the plane and gone by the time the paper lies flat */
+.flight-sheet b { position: absolute; inset: 50% 0 0; background: linear-gradient(#d9dcc6, #c9d3c4); opacity: calc(.75 - var(--flat, 0) * 1.9); }
