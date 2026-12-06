@@ -96,6 +96,7 @@
     const trail = layer.querySelector(".flight-trail polyline"), fp = layer.querySelector(".flight-plane");
     const slit = layer.querySelector(".flight-slit polygon"), e1 = layer.querySelector(".e1"), e2 = layer.querySelector(".e2"), cut = layer.querySelector(".cut");
     fp.style.width = big + "px";
+    fp.style.visibility = "hidden"; // hidden until its first pose, or it shows unplaced in the top-left corner
 
     // the route out: climbing to the top right and away. Back in: straight and fast
     // from the left, a blade's line across the middle of the screen
@@ -137,6 +138,7 @@
         if (!btn.classList.contains("gone")) { btn.classList.add("gone"); btn.style.removeProperty("--dip"); }
         const k = (t - at.out) / T.out;
         const [x, y] = along(OUT, easeIn(k), mix(w0, w0 * 1.4, k), dt, Math.sin(t / 110) * 0.035 * (1 - k));
+        fp.style.visibility = "";
         // a dotted pencil line behind it, the last moments of its path
         pts.push(x.toFixed(1) + "," + y.toFixed(1));
         if (pts.length > 70) pts.shift();
