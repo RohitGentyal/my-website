@@ -1,7 +1,7 @@
 // The door to the playground: a paper plane resting on the hill's grass.
 // Click it: it takes off to the right, goes round the sky, comes back in from the
-// left growing until it fills the screen, unfolds flat into one sheet of paper and
-// the playground opens; there that sheet tears down the middle (playground's play.js).
+// left and slices straight across the screen; the cut opens onto the playground's
+// graph paper and the playground opens on that same paper (playground's play.js).
 (() => {
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const URL_PLAYGROUND = local ? "http://localhost:5176/" : "https://rohitgentyal-playground.vercel.app/";
@@ -70,100 +70,103 @@
     if (reduce) { location.href = URL_PLAYGROUND; return; }
     flying = true;
     const W = innerWidth, H = innerHeight;
-    const body = btn.querySelector(".plane-body");
-    const r = body.getBoundingClientRect();
-    const w0 = Math.max(btn.offsetWidth, 40), h0 = w0 * 0.6;
+    const r = btn.querySelector(".plane-body").getBoundingClientRect();
+    const w0 = Math.max(btn.offsetWidth, 40);
     const start = [r.left + r.width / 2, r.top + r.height / 2];
+    // the flying plane is drawn at its biggest size and only ever scaled down, so it
+    // stays sharp; no filters on it while it flies, so every frame is cheap
+    const big = Math.round(w0 * 2.2), bigH = big * 0.6;
+    const flatDart = DART.replace(/ filter="url\(#pl-brush\)"/, "").replace(/pl-/g, "pf-");
 
+    // the slit: the playground's own graph paper (same colours and grid as its page),
+    // shown through a cut that opens across the screen; crisp dark edges on the cut
+    const yL = H * 0.4, yR = H * 0.56;
     const layer = document.createElement("div");
     layer.className = "flight";
-    layer.innerHTML = `<svg class="flight-trail" width="${W}" height="${H}"><polyline/></svg><div class="flight-plane">${DART.replace(/pl-/g, "pf-")}</div><div class="flight-sheet"><b></b><i></i></div>`;
+    layer.innerHTML = `
+      <svg class="flight-slit" width="${W}" height="${H}">
+        <defs><pattern id="pf-grid" width="28" height="28" patternUnits="userSpaceOnUse" x="-1" y="-1">
+          <rect width="28" height="28" fill="#f3efe4"/><path d="M0 0H28M0 0V28" stroke="rgba(52,86,160,.085)" stroke-width="2"/></pattern></defs>
+        <polygon fill="url(#pf-grid)"/><polyline class="edge e1"/><polyline class="edge e2"/>
+        <line class="cut" x1="0" y1="${yL}" x2="0" y2="${yL}"/>
+      </svg>
+      <svg class="flight-trail" width="${W}" height="${H}"><polyline/></svg>
+      <div class="flight-plane">${flatDart}</div>`;
     document.body.appendChild(layer);
-    const disp = layer.querySelector("feDisplacementMap"); const trail = layer.querySelector("polyline"), fp = layer.querySelector(".flight-plane"), sheet = layer.querySelector(".flight-sheet");
-    fp.style.width = w0 + "px";
+    const trail = layer.querySelector(".flight-trail polyline"), fp = layer.querySelector(".flight-plane");
+    const slit = layer.querySelector(".flight-slit polygon"), e1 = layer.querySelector(".e1"), e2 = layer.querySelector(".e2"), cut = layer.querySelector(".cut");
+    fp.style.width = big + "px";
 
-    // the route: out, climbing to the top right; then round the back of the sky and in
-    // from the left in a wide swoop, dipping low before rising to the middle
-    const OUT = [start, [start[0] + W * 0.08, start[1] - H * 0.16], [W * 0.62, H * 0.2], [W * 0.86, H * 0.06], [W + w0 * 3, -H * 0.06]];
-    const BACK = [[-w0 * 5, H * 0.1], [W * 0.14, H * 0.2], [W * 0.3, H * 0.62], [W * 0.42, H * 0.58], [W * 0.5, H * 0.5]];
-    const endScale = (W * 0.5) / w0;
-    const T = { wind: 260, out: 1050, away: 420, back: 1500, hang: 240, open: 720 };
+    // the route out: climbing to the top right and away. Back in: straight and fast
+    // from the left, a blade's line across the middle of the screen
+    const OUT = [start, [start[0] + W * 0.08, start[1] - H * 0.16], [W * 0.62, H * 0.2], [W * 0.86, H * 0.06], [W + big, -H * 0.1]];
+    const SLICE = [[-big, yL - (yR - yL) * (big / W)], [0, yL], [W * 0.5, (yL + yR) / 2], [W, yR], [W + big * 1.5, yR + (yR - yL) * (big * 1.5 / W)]];
+    const T = { wind: 260, out: 1100, away: 420, slice: 720, open: 760 };
     const at = {}; let acc = 0;
     for (const k of Object.keys(T)) { at[k] = acc; acc += T[k]; }
+    const OPEN_AT = at.slice + T.slice * 0.72; // the cut starts to open before the plane is out
     const t0 = performance.now();
-    let prev = null, heading = -0.5, roll = 0, pts = [];
+    let roll = 0, last = t0, pts = [];
 
-    function pose(x, y, ang, sc, sy) {
-      fp.style.transform = `translate(${x - w0 / 2}px, ${y - h0 / 2}px) rotate(${ang}rad) scale(${sc}, ${sc * sy})`;
-      // the brushy edge keeps the same size on screen however big the plane gets
-      disp.setAttribute("scale", (2.6 / Math.max(sc, 1)).toFixed(3));
+    // heading straight from the path's own direction, banking from how sharply it
+    // bends: both come from the curve itself, so nothing shudders when a frame is late
+    const head = (P, p) => {
+      const a = spline(P, clamp(p - 0.003, 0, 1)), b = spline(P, clamp(p + 0.003, 0, 1));
+      return Math.atan2(b[1] - a[1], b[0] - a[0]);
+    };
+    function pose(x, y, ang, size, sy) {
+      const k = size / big;
+      fp.style.transform = `translate3d(${(x - big / 2).toFixed(2)}px, ${(y - bigH / 2).toFixed(2)}px, 0) rotate(${ang.toFixed(4)}rad) scale(${k.toFixed(4)}, ${(k * sy).toFixed(4)})`;
     }
-    function steer(x, y, sc, wobble) {
-      // heading follows the motion, eased so it never snaps; banking = how hard it turns
-      if (prev) {
-        const dx = x - prev[0], dy = y - prev[1];
-        if (Math.hypot(dx, dy) > 0.5) {
-          const want = Math.atan2(dy, dx), d = angDiff(heading, want);
-          heading += d * 0.35;
-          roll = mix(roll, clamp(d * 9, -1.1, 1.1), 0.2);
-        }
-      }
-      prev = [x, y];
-      pose(x, y, heading + wobble, sc, Math.cos(roll) * 0.75 + 0.25);
-      // a dotted pencil line behind it, the last moments of its path
-      pts.push(x.toFixed(1) + "," + y.toFixed(1));
-      if (pts.length > 70) pts.shift();
-      trail.setAttribute("points", pts.join(" "));
+    function along(P, p, size, dt, flutter) {
+      const [x, y] = spline(P, p);
+      const bend = angDiff(head(P, clamp(p - 0.04, 0, 1)), head(P, clamp(p + 0.04, 0, 1)));
+      roll += (clamp(bend * 1.8, -1, 1) - roll) * (1 - Math.exp(-dt / 110));
+      pose(x, y, head(P, p) + flutter, size, 1 - 0.5 * Math.abs(Math.sin(roll)));
+      return [x, y];
     }
+    const yAt = (x) => yL + (yR - yL) * (x / W);
 
     function frame(now) {
-      const t = now - t0;
+      const t = now - t0, dt = Math.min(now - last, 50);
+      last = now;
       if (t < at.out) {
         // wind-up: it dips nose-down into the grass for a breath before it goes
-        const k = t / T.wind, dip = Math.sin(k * Math.PI);
-        btn.style.setProperty("--dip", dip.toFixed(3));
+        btn.style.setProperty("--dip", Math.sin((t / T.wind) * Math.PI).toFixed(3));
       } else if (t < at.away) {
-        if (!btn.classList.contains("gone")) btn.classList.add("gone");
+        if (!btn.classList.contains("gone")) { btn.classList.add("gone"); btn.style.removeProperty("--dip"); }
         const k = (t - at.out) / T.out;
-        const [x, y] = spline(OUT, easeIn(k));
-        steer(x, y, 1 + 0.35 * k, Math.sin(t / 90) * 0.04 * (1 - k));
-      } else if (t < at.back) {
-        fp.style.visibility = "hidden"; pts = []; prev = null; trail.setAttribute("points", "");
-      } else if (t < at.hang) {
-        fp.style.visibility = "";
-        const k = (t - at.back) / T.back, e = easeOut(k);
-        const [x, y] = spline(BACK, e);
-        if (!prev) { prev = spline(BACK, 0); heading = 0.2; }
-        // it swells as it nears, and levels its nose for the last stretch
-        steer(x, y, mix(1.3, endScale, easeInOut(k)), Math.sin(t / 130) * 0.03 * (1 - k));
-        // the last stretch: it levels out and stops banking, so it arrives flat and square
-        const settle = clamp((k - 0.7) / 0.3, 0, 1);
-        if (settle > 0) { heading *= 1 - settle * settle; roll *= 1 - settle; pose(x, y, heading, mix(1.3, endScale, easeInOut(k)), Math.cos(roll) * 0.75 + 0.25); }
-        trail.style.opacity = String(1 - k);
-      } else if (t < at.open) {
-        // it hangs for a breath, nose lifting a little, as paper does before it drops
-        const k = (t - at.hang) / T.hang;
-        heading = mix(heading, -0.05 * Math.sin(k * Math.PI), 0.3);
-        roll = mix(roll, 0, 0.3);
-        pose(W / 2, H / 2 - 4 * Math.sin(k * Math.PI), heading, endScale, Math.cos(roll) * 0.75 + 0.25);
-      } else if (t < at.open + T.open) {
-        // it unfolds: first the wings open out into a kite, then the nose folds open
-        // and the paper lies flat across the whole screen
-        const k = (t - at.open) / T.open;
-        if (fp.style.visibility !== "hidden") { fp.style.visibility = "hidden"; sheet.style.visibility = "visible"; layer.querySelector(".flight-trail").remove(); }
-        const pw = W * 0.5, ph = pw * 0.6, x0 = W / 2 - pw / 2, y0 = H / 2 - ph / 2;
-        const dart = [[x0 + pw, y0 + ph / 2], [x0, y0], [x0 + pw * 0.16, y0 + ph / 2], [x0, y0 + ph], [x0 + pw, y0 + ph / 2]];
-        const kite = [[x0 + pw * 1.04, y0 + ph * 0.14], [x0 - pw * 0.06, y0 - ph * 0.22], [x0 + pw * 0.05, y0 + ph * 0.5], [x0 - pw * 0.06, y0 + ph * 1.22], [x0 + pw * 1.04, y0 + ph * 0.86]];
-        const flat = [[W, 0], [0, 0], [0, H / 2], [0, H], [W, H]];
-        const a = k < 0.45 ? dart : kite, b = k < 0.45 ? kite : flat;
-        const q = k < 0.45 ? easeInOut(k / 0.45) : easeOut((k - 0.45) / 0.55);
-        sheet.style.clipPath = "polygon(" + a.map((p, i) => `${mix(p[0], b[i][0], q).toFixed(1)}px ${mix(p[1], b[i][1], q).toFixed(1)}px`).join(",") + ")";
-        // the paper catches the light as it flattens
-        sheet.style.setProperty("--flat", k.toFixed(3));
+        const [x, y] = along(OUT, easeIn(k), mix(w0, w0 * 1.4, k), dt, Math.sin(t / 110) * 0.035 * (1 - k));
+        // a dotted pencil line behind it, the last moments of its path
+        pts.push(x.toFixed(1) + "," + y.toFixed(1));
+        if (pts.length > 70) pts.shift();
+        trail.setAttribute("points", pts.join(" "));
+      } else if (t < at.slice) {
+        fp.style.visibility = "hidden";
+        trail.style.opacity = String(1 - (t - at.away) / T.away);
       } else {
-        sheet.style.clipPath = "none";
-        location.href = URL_PLAYGROUND + "#plane";
-        return;
+        // the slice: fast, nearly level, leaving a bright cut behind its tail
+        const k = Math.min((t - at.slice) / T.slice, 1);
+        if (k < 1) {
+          fp.style.visibility = "";
+          const [x] = along(SLICE, 0.04 + 0.92 * (k * (0.75 + 0.25 * k)), big, dt, 0);
+          const cx = clamp(x - big * 0.45, 0, W);
+          cut.setAttribute("x2", cx.toFixed(1)); cut.setAttribute("y2", yAt(cx).toFixed(1));
+        } else {
+          fp.style.visibility = "hidden";
+          cut.setAttribute("x2", W); cut.setAttribute("y2", yR);
+        }
+        // then the cut opens, the left end first (it was cut first), wider and wider
+        // until the playground's paper fills the screen
+        if (t >= OPEN_AT) {
+          const o = (t - OPEN_AT) / T.open;
+          if (o >= 1.12) { location.href = URL_PLAYGROUND + "#plane"; return; }
+          const gl = easeInOut(clamp(o, 0, 1)) * H * 1.1, gr = easeInOut(clamp((o - 0.12) / 0.88, 0, 1)) * H * 1.1;
+          const top = `0,${(yL - gl).toFixed(1)} ${W},${(yR - gr).toFixed(1)}`, bot = `${W},${(yR + gr).toFixed(1)} 0,${(yL + gl).toFixed(1)}`;
+          slit.setAttribute("points", top + " " + bot);
+          e1.setAttribute("points", top); e2.setAttribute("points", bot);
+          cut.style.opacity = String(1 - clamp(o * 3, 0, 1));
+        }
       }
       requestAnimationFrame(frame);
     }
