@@ -734,3 +734,6 @@ a.hob { color: var(--ink); }
 .flight-slit { position: absolute; inset: 0; overflow: visible; }
 .flight-slit .edge { fill: none; stroke: rgba(20, 18, 12, .45); stroke-width: 1.5; }
 .flight-slit .cut { stroke: #fffbea; stroke-width: 2; stroke-linecap: round; }
+/* the painted plane is one image (plane.js paints it once) */
+.plane img, .flight-plane img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.flight-plane img { height: auto; aspect-ratio: 100 / 60; }

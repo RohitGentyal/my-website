@@ -9,26 +9,111 @@
   if (!hero) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // a paper dart seen from above, nose to the right, painted like the hill: the cloud's
-  // creams and shades, soft brushy edges (a slight displacement), a few light dabs
-  // along the lit edge, no outline anywhere
-  const DART = `<svg viewBox="0 0 100 60" aria-hidden="true">
-    <defs>
-      <linearGradient id="pl-lit" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#fbfaea"/><stop offset="1" stop-color="#f0ecd2"/></linearGradient>
-      <linearGradient id="pl-shade" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#e3e3cc"/><stop offset="1" stop-color="#c9d3c4"/></linearGradient>
-      <filter id="pl-brush" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7"/>
-        <feDisplacementMap in="SourceGraphic" scale="2.6"/>
-      </filter>
-    </defs>
-    <g filter="url(#pl-brush)">
-      <path d="M100 30 0 0 16 30Z" fill="url(#pl-lit)"/>
-      <path d="M100 30 0 60 16 30Z" fill="url(#pl-shade)"/>
-      <path d="M16 30 100 30 30 37Z" fill="#b9c6b6" opacity=".55"/>
-      <path d="M100 30 22 4" stroke="#d8d6bc" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
-      <path d="M8 4 40 13M46 15 70 22" stroke="#fffdf2" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>
-      <path d="M100 30 22 56" stroke="#b5c0b0" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
-    </g></svg>`;
+  // a paper dart seen from above, nose to the right, PAINTED like the hill (same seeded
+  // brushwork idea as scene.js): the cloud's creams on the lit wing, sage-grey on the
+  // shaded one, short strokes running along each wing, uneven paper edges, light dabs
+  // on the lit edge, a soft shadow down the fold and a hand-drawn crease. Painted once,
+  // large, into an image used by both the resting and the flying plane, so it stays
+  // sharp at any size and costs nothing per frame.
+  function paintDart(px) {
+    const cv = document.createElement("canvas");
+    cv.width = px; cv.height = Math.round(px * 0.6);
+    const c = cv.getContext("2d");
+    c.scale(px / 100, px / 100);
+    let seed = 20261206;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const R = (a, b) => a + rnd() * (b - a);
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    const NOSE = [99, 30], NOTCH = [17, 30];
+    const TOP = [NOSE, [1.2, 1.2], NOTCH], BOT = [NOSE, NOTCH, [1.2, 58.8]];
+
+    // an uneven paper edge: each side wanders a little inward, like a painted shape
+    function rough(tri) {
+      const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        const a = tri[i], b = tri[(i + 1) % 3], n = Math.max(6, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+        for (let j = 0; j < n; j++) {
+          const t = j / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+          const k = j === 0 ? 0 : R(0, 0.022);
+          out.push([x + (cx - x) * k, y + (cy - y) * k]);
+        }
+      }
+      const p = new Path2D();
+      out.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+      p.closePath();
+      return p;
+    }
+    // a random point inside a triangle
+    function inside(tri) {
+      let u = rnd(), v = rnd();
+      if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      return [tri[0][0] + (tri[1][0] - tri[0][0]) * u + (tri[2][0] - tri[0][0]) * v, tri[0][1] + (tri[1][1] - tri[0][1]) * u + (tri[2][1] - tri[0][1]) * v];
+    }
+    // short, slightly bent strokes running along the wing, like the hill's brushwork
+    function strokes(tri, n, colours, ang, len, wid, alpha) {
+      for (let i = 0; i < n; i++) {
+        const [x, y] = inside(tri), l = R(len[0], len[1]), a = ang + R(-0.12, 0.12);
+        const dx = Math.cos(a) * l / 2, dy = Math.sin(a) * l / 2, bend = R(-0.9, 0.9);
+        c.strokeStyle = pick(colours);
+        c.globalAlpha = R(alpha[0], alpha[1]);
+        c.lineWidth = R(wid[0], wid[1]);
+        c.beginPath();
+        c.moveTo(x - dx, y - dy);
+        c.quadraticCurveTo(x - dy * bend * 0.2, y + dx * bend * 0.2, x + dx, y + dy);
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    c.lineCap = "round";
+    const topA = Math.atan2(NOSE[1] - 1.2, NOSE[0] - 1.2), botA = Math.atan2(NOSE[1] - 58.8, NOSE[0] - 1.2);
+
+    // the shaded lower wing
+    const bot = rough(BOT);
+    c.save(); c.clip(bot);
+    const gb = c.createLinearGradient(0, 30, 0, 60);
+    gb.addColorStop(0, "#dcdcc6"); gb.addColorStop(1, "#c5cfbf");
+    c.fillStyle = gb; c.fillRect(0, 0, 100, 60);
+    strokes(BOT, 150, ["#d2d6c2", "#c7cfba", "#bcc6b2", "#e0e0cb", "#cdd3c0"], botA, [6, 18], [0.7, 2], [0.35, 0.7]);
+    // shadow pooling down the fold
+    strokes([NOSE, NOTCH, [40, 38]], 70, ["#b3bfae", "#a9b7a6", "#bcc5b3"], 0, [8, 22], [0.6, 1.6], [0.3, 0.55]);
+    // a darker rim along its far edge gives it form
+    strokes([[1.2, 58.8], NOSE, [8, 55]], 40, ["#a8b4a2", "#b0bba9"], botA, [6, 16], [0.6, 1.2], [0.35, 0.6]);
+    c.restore();
+
+    // the lit upper wing
+    const top = rough(TOP);
+    c.save(); c.clip(top);
+    const gt = c.createLinearGradient(0, 0, 0, 30);
+    gt.addColorStop(0, "#fbf9e8"); gt.addColorStop(1, "#efe9cf");
+    c.fillStyle = gt; c.fillRect(0, 0, 100, 60);
+    strokes(TOP, 170, ["#fffdf2", "#f6f1d8", "#ece5c6", "#fbf6e2", "#e6dfbf"], topA, [6, 20], [0.7, 2.2], [0.35, 0.75]);
+    // warm shade as the wing turns down into the fold
+    strokes([NOSE, NOTCH, [30, 25]], 60, ["#e3dbbc", "#ddd5b4", "#e8e1c4"], 0, [8, 20], [0.6, 1.5], [0.3, 0.55]);
+    // light catching the leading edge: brighter dabs right along it
+    for (let i = 0; i < 26; i++) {
+      const t = R(0.04, 0.92), x = 1.2 + (NOSE[0] - 1.2) * t, y = 1.2 + (NOSE[1] - 1.2) * t + R(0.6, 2.6);
+      c.fillStyle = pick(["#fffef6", "#ffffff", "#fffbe9"]);
+      c.globalAlpha = R(0.5, 0.95);
+      c.beginPath(); c.ellipse(x, y, R(1.2, 3), R(0.5, 1.1), topA, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.restore();
+
+    // the crease, drawn by hand: a thin wavering line from the notch to the nose
+    c.strokeStyle = "#c2c0a3"; c.globalAlpha = 0.85; c.lineWidth = 0.55;
+    c.beginPath(); c.moveTo(NOTCH[0], NOTCH[1]);
+    for (let x = NOTCH[0] + 4; x <= NOSE[0]; x += 4) c.lineTo(x, 30 + R(-0.25, 0.25));
+    c.stroke();
+    // the inner folds on each wing, fainter
+    c.globalAlpha = 0.5; c.lineWidth = 0.45;
+    c.save(); c.clip(top); c.strokeStyle = "#d6d0b2"; c.beginPath(); c.moveTo(26, 12); c.lineTo(94, 29); c.stroke(); c.restore();
+    c.save(); c.clip(bot); c.strokeStyle = "#aeb9a8"; c.beginPath(); c.moveTo(26, 48); c.lineTo(94, 31); c.stroke(); c.restore();
+    c.globalAlpha = 1;
+    return cv.toDataURL("image/png");
+  }
+  const ART = paintDart(Math.min(900, Math.max(560, Math.round(260 * (window.devicePixelRatio || 1) * 1.4))));
+  const DART = `<img src="${ART}" alt="" draggable="false" decoding="sync">`;
 
   const btn = document.createElement("button");
   btn.type = "button";
@@ -76,7 +161,7 @@
     // the flying plane is drawn at its biggest size and only ever scaled down, so it
     // stays sharp; no filters on it while it flies, so every frame is cheap
     const big = Math.round(w0 * 2.2), bigH = big * 0.6;
-    const flatDart = DART.replace(/ filter="url\(#pl-brush\)"/, "").replace(/pl-/g, "pf-");
+    const flatDart = DART;
 
     // the slit: the playground's own graph paper (same colours and grid as its page),
     // shown through a cut that opens across the screen; crisp dark edges on the cut
