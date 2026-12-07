@@ -5,7 +5,7 @@
 // poem.html#<slug>, where it opens on its title and its art is received behind it as glyphs (signal.js).
 // Images live in assets/poems/<slug>/. An empty string in lines leaves a stanza break. No numbers; a
 // `date` is optional. While POEMS is empty the page says so, plainly.
-// The hero above them (ELSEWHERE) is drawn in code: a galaxy, a column of light, a figure on dunes of glyphs.
+// The hero above them (UNMAPPED) is drawn in code: impossible things in glyphs, with readouts that can't measure them.
 const POEMS = [
   {
     slug: "folded",
@@ -639,238 +639,240 @@ const POEMS = [
     addEventListener("resize", go);
   }
 
-  // ---- poems.html, the hero: ELSEWHERE, a far country received as a signal. A galaxy hangs overhead and
-  // pours a column of light down onto one small figure standing on dunes of glyphs, reaching up. Everything
-  // is drawn in code (no images), printed as glyphs by signal.js, in layers that move at their own depths
-  // when you scroll and lean a little toward the cursor. Tracking boxes mark the figure and the galaxy's
-  // heart, as if something out there is watching too.
+  // ---- poems.html, the hero: UNMAPPED (was ELSEWHERE), where nothing has to make sense, the way space doesn't. Gravity and
+  // scale are optional: the land hangs from the top of the sky with a tree growing down out of it, a small moon
+  // has a ladder leaning on it that reaches down to nothing, a staircase climbs out of the dark and stops in
+  // mid-air, light falls upward, and a butterfly of light is bigger than the moon (the only colour). The
+  // instruments still try: tracking boxes read out coordinates and a measurement that can't be one.
+  // All drawn in code, printed as glyphs by signal.js. Still: no parallax here (my ask, 2026-12-07).
   function elsewhere() {
     const hero = document.getElementById("gate");
-    const poster = document.getElementById("poster");
-    const door = document.getElementById("door");
     const L = {};
     hero.querySelectorAll(".gl").forEach((el) => { L[el.dataset.layer] = el; });
-    // how much of the scroll each layer follows (far things more, so they lag behind), and how far it leans
-    const DEPTH = { stars: [0.55, 6, 3], sky: [0.38, 14, 6], land: [0.12, 26, 10], near: [-0.22, 46, 18] };
 
     function scene() {
       const W = hero.clientWidth, H = hero.clientHeight;
       const phone = W < 760;
       const rand = SIGNAL.rng(20261207);
       const cell = phone ? 4 : 5;
-      // where things stand, in hero coordinates
-      const gx = W * 0.5, gy = H * (phone ? 0.2 : 0.21);
-      const grx = Math.min(W * (phone ? 0.64 : 0.38), 660), gry = grx * 0.21;
-      const fh = H * (phone ? 0.17 : 0.25);
-      const fx = W * (phone ? 0.5 : 0.56), fy = H * (phone ? 0.5 : 0.66);
       const src = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); return [c, g]; };
-      const put = (el, c, top = 0) => { el.querySelector("canvas")?.remove(); el.prepend(c); c.className = "ascii"; c.style.top = `${-top}px`; };
+      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
+      // where things are
+      const P = phone ? {
+        moon: [W * 0.8, H * 0.25, H * 0.034], ladder: [W * 0.93, H * 0.4],
+        tree: W * 0.2, stairs: null,
+        bfly: [W * 0.5, H * 0.46, W * 0.5],
+      } : {
+        moon: [W * 0.2, H * 0.4, H * 0.055], ladder: [W * 0.12, H * 0.64],
+        tree: W * 0.37, stairs: [W * 0.4, H * 0.88, W * 0.53, H * 0.48, 12],
+        bfly: [W * 0.7, H * 0.43, Math.min(H * 0.54, W * 0.36)],
+      };
 
-      // stars: plain points and a few + marks, the farthest layer (taller than the hero so it can drift)
-      {
-        const h = Math.round(H * 1.3), dpr = Math.min(2, devicePixelRatio || 1);
-        const c = document.createElement("canvas");
-        c.width = Math.round(W * dpr); c.height = Math.round(h * dpr);
-        const g = c.getContext("2d");
-        g.scale(dpr, dpr);
-        g.font = `400 9px ${SIGNAL.MONO}`;
-        const n = Math.round(W * h / 2600);
-        for (let i = 0; i < n; i++) {
-          const x = rand() * W, y = rand() * h, b = Math.pow(rand(), 3);
-          g.fillStyle = `rgba(233,230,223,${(0.12 + b * 0.75).toFixed(2)})`;
-          if (b > 0.82) g.fillText("+", x, y); else g.fillRect(x, y, b > 0.4 ? 1.5 : 1, b > 0.4 ? 1.5 : 1);
-        }
-        put(L.stars, c, H * 0.15);
-      }
-
-      // the galaxy and its column of light
-      {
-        const h = Math.round(H * 1.2), off = H * 0.1;
-        const [c, g] = src(W, h);
-        const cy = gy + off;
-        g.globalCompositeOperation = "lighter";
-        g.save();
-        g.translate(gx, cy);
-        g.rotate(-0.05);
-        // a wide faint haze, then the bright heart
-        g.save();
-        g.scale(1, gry / grx);
-        let rg = g.createRadialGradient(0, 0, 0, 0, 0, grx * 1.05);
-        rg.addColorStop(0, "rgba(255,255,255,.5)"); rg.addColorStop(0.35, "rgba(255,255,255,.14)"); rg.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, grx * 1.05, 0, Math.PI * 2); g.fill();
-        rg = g.createRadialGradient(0, 0, 0, 0, 0, grx * 0.3);
-        rg.addColorStop(0, "rgba(255,255,255,.9)"); rg.addColorStop(0.5, "rgba(255,255,255,.45)"); rg.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, grx * 0.3, 0, Math.PI * 2); g.fill();
-        g.restore();
-        // two spiral arms of dust, seen nearly edge-on
-        for (let i = 0; i < 9000; i++) {
-          const arm = i % 2, t = Math.pow(rand(), 0.8);
-          const a = t * Math.PI * 3.2 + arm * Math.PI + (rand() - 0.5) * 0.5;
-          const r = grx * (0.1 + 0.95 * t) * (0.9 + rand() * 0.2);
-          const x = Math.cos(a) * r, y = Math.sin(a) * r * (gry / grx) + (rand() - 0.5) * gry * 0.25;
-          const s = 1 + rand() * 2.5;
-          g.fillStyle = `rgba(255,255,255,${((1 - t) * 0.3 + 0.06).toFixed(3)})`;
-          g.fillRect(x, y, s, s);
-        }
-        g.restore();
-        // the column of light: wide where it leaves the galaxy, narrowing onto the figure
-        const end = fy - fh * 1.06 + off;
-        const lg = g.createLinearGradient(0, cy, 0, end);
-        lg.addColorStop(0, "rgba(255,255,255,.62)"); lg.addColorStop(0.8, "rgba(255,255,255,.34)"); lg.addColorStop(1, "rgba(255,255,255,.2)");
-        g.fillStyle = lg;
-        g.beginPath();
-        g.moveTo(gx - grx * 0.22, cy); g.lineTo(gx + grx * 0.22, cy);
-        g.lineTo(fx + fh * 0.2 + fh * 0.06, end); g.lineTo(fx + fh * 0.2 - fh * 0.06, end);
-        g.closePath(); g.fill();
-        const hx = fx + fh * 0.2, hy = end, hr = fh * 0.28;
-        const hg = g.createRadialGradient(hx, hy, 0, hx, hy, hr);
-        hg.addColorStop(0, "rgba(255,255,255,.55)"); hg.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, hr, 0, Math.PI * 2); g.fill();
-        put(L.sky, SIGNAL.ascii(c, { w: W, h, cell, gamma: 0.85, gain: 1.05, floor: 0.04, fray: 0.6, shift: 9, seed: 31, block: 0.985 }), off);
-      }
-
-      // the land: dunes of glyphs, far to near, each lit along its crest; the figure stands on one of them
-      {
-        const h = Math.round(H * 1.12);
-        const [c, g] = src(W, h);
-        const crest = (k, x) => {
-          const base = H * (0.58 + k * 0.085);
-          return base + Math.sin(x / W * (1.6 + k * 0.5) * Math.PI + k * 1.7) * H * (0.045 + k * 0.01) + Math.sin(x / W * 7.3 + k * 4.1) * H * 0.012;
-        };
-        // the dune the figure stands on is bent so its crest passes under the feet
-        const stand = 1;
-        for (let k = 0; k < 6; k++) {
-          const lit = 0.55 + k * 0.09;
-          const dy = (x) => (k === stand ? (fy - crest(k, fx)) * Math.exp(-Math.pow((x - fx) / (W * 0.35), 2)) : 0);
-          // hide the dunes behind this one
-          g.globalCompositeOperation = "source-over";
-          g.fillStyle = "#000";
-          g.beginPath();
-          g.moveTo(0, h);
-          for (let x = 0; x <= W; x += 8) g.lineTo(x, crest(k, x) + dy(x));
-          g.lineTo(W, h); g.closePath(); g.fill();
-          // then its light: the crest lit brightest, falling off down the slope in thin bands
-          g.globalCompositeOperation = "lighter";
-          g.lineWidth = Math.max(2, H * 0.006);
-          for (let j = 0; j < 14; j++) {
-            g.strokeStyle = `rgba(255,255,255,${(lit * 0.42 * Math.exp(-j / 2.6)).toFixed(3)})`;
-            g.beginPath();
-            for (let x = 0; x <= W; x += 8) { const y = crest(k, x) + dy(x) + j * H * 0.006; x ? g.lineTo(x, y) : g.moveTo(x, y); }
-            g.stroke();
-          }
-          // and its dust, thinning down the slope
-          for (let x = 0; x <= W; x += 1.5) {
-            const y0 = crest(k, x) + dy(x);
-            for (let j = 0; j < 4; j++) {
-              const d = -Math.log(1 - rand() * 0.999) * H * 0.03;
-              const a = lit * Math.exp(-d / (H * 0.05)) * (0.35 + rand() * 0.65);
-              g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-              g.fillRect(x + (rand() - 0.5) * 2, y0 + d, 1.6, 1.6);
-            }
-          }
-          if (k === stand) {
-            // the figure, a soft glowing silhouette, one arm raised to the light
-            g.globalCompositeOperation = "source-over";
-            figure(g, fx, fy, fh);
-          }
-        }
-        put(L.land, SIGNAL.ascii(c, { w: W, h, cell, gamma: 0.9, gain: 1.05, floor: 0.05, fray: 0.5, shift: 8, seed: 57, block: 0.985 }));
-      }
-
-      // near dust: a few big out-of-focus specks between you and the land
+      // stars, everywhere, including below the land
       {
         const dpr = Math.min(2, devicePixelRatio || 1);
         const c = document.createElement("canvas");
         c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
         const g = c.getContext("2d");
         g.scale(dpr, dpr);
-        for (let i = 0; i < (phone ? 14 : 26); i++) {
-          const x = rand() * W, y = H * (0.3 + rand() * 0.7), r = 1 + rand() * 3.5;
-          const rg = g.createRadialGradient(x, y, 0, x, y, r * 3);
-          rg.addColorStop(0, `rgba(233,230,223,${(0.18 + rand() * 0.3).toFixed(2)})`); rg.addColorStop(1, "rgba(233,230,223,0)");
-          g.fillStyle = rg; g.beginPath(); g.arc(x, y, r * 3, 0, Math.PI * 2); g.fill();
+        g.font = `400 9px ${SIGNAL.MONO}`;
+        for (let i = 0, n = Math.round(W * H / 2400); i < n; i++) {
+          const x = rand() * W, y = rand() * H, b = Math.pow(rand(), 3);
+          g.fillStyle = `rgba(233,230,223,${(0.12 + b * 0.75).toFixed(2)})`;
+          if (b > 0.82) g.fillText("+", x, y); else g.fillRect(x, y, b > 0.4 ? 1.5 : 1, b > 0.4 ? 1.5 : 1);
         }
-        put(L.near, c);
+        put(L.stars, c);
       }
 
-      // the watchers' marks: a box on the raised hand, one on the figure, one on the galaxy's heart, each with
-      // its readout, and a dashed path from the hand up into the light
-      const hand = [fx + fh * 0.2, fy - fh * 1.08];
-      const tag = (x, y, w, h, cls = "") => `<g class="box ${cls}"><rect x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/><text x="${(x - w / 2).toFixed(1)}" y="${(cls === "below" ? y + h / 2 + 15 : y - h / 2 - 7).toFixed(1)}">x: ${pad(x, 4)} y: ${pad(y, 4)}</text></g>`;
-      const hud = (el, body) => { el.querySelector(".hud")?.remove(); el.insertAdjacentHTML("beforeend", `<svg class="hud" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`); };
-      const ay = gy + gry * 0.2;
-      hud(L.land,
-        tag(fx, fy - fh * 0.5, fh * 0.46, fh * 1.16, "below") +
-        tag(hand[0], hand[1], fh * 0.2, fh * 0.2, "accent") +
-        `<path class="path" d="M${hand[0]} ${hand[1] - fh * 0.1} C ${hand[0] + fh * 0.9} ${hand[1] - fh * 0.9}, ${gx + grx * 0.5} ${ay + gry * 2.5}, ${gx + grx * 0.08} ${ay + gry * 0.3}"/>`);
-      hud(L.sky, tag(gx, gy, grx * 0.42, gry * 1.6));
+      // the impossible things, in white glyphs
+      const [c, g] = src(W, H);
+      g.globalCompositeOperation = "lighter";
+      g.lineCap = "round";
+
+      // light that falls upward: thin curtains rising out of the dark, brightest where they begin
+      for (let i = 0; i < (phone ? 12 : 26); i++) {
+        const x = rand() * W, y0 = H * (0.82 + rand() * 0.2), len = H * (0.18 + rand() * 0.42), w = 1 + rand() * (phone ? 5 : 9);
+        const lg = g.createLinearGradient(0, y0, 0, y0 - len);
+        lg.addColorStop(0, `rgba(255,255,255,${(0.12 + rand() * 0.22).toFixed(2)})`); lg.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = lg;
+        g.fillRect(x, y0 - len, w, len);
+      }
+
+      // the land, hanging from the top of the sky: dunes upside down, lit along their lower edges
+      const crest = (k, x) => H * (phone ? 0.15 : 0.21) - k * H * 0.032 + Math.sin(x / W * (1.4 + k * 0.6) * Math.PI + k * 2.1) * H * (0.03 + k * 0.006) + Math.sin(x / W * 6.1 + k) * H * 0.01;
+      for (let k = 3; k >= 0; k--) {
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = "#000";
+        g.beginPath(); g.moveTo(0, 0);
+        for (let x = 0; x <= W; x += 8) g.lineTo(x, crest(k, x));
+        g.lineTo(W, 0); g.closePath(); g.fill();
+        g.globalCompositeOperation = "lighter";
+        g.lineWidth = Math.max(2, H * 0.005);
+        const lit = 0.9 + (3 - k) * 0.1;
+        for (let j = 0; j < 12; j++) {
+          g.strokeStyle = `rgba(255,255,255,${(lit * 0.5 * Math.exp(-j / 2.8)).toFixed(3)})`;
+          g.beginPath();
+          for (let x = 0; x <= W; x += 8) { const y = crest(k, x) - j * H * 0.005; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+          g.stroke();
+        }
+      }
+      // a tree growing down out of it
+      {
+        const tx = P.tree, ty = crest(0, P.tree) - 2, th = H * 0.1;
+        g.strokeStyle = "rgba(255,255,255,1)"; g.lineWidth = Math.max(3, th * 0.09);
+        g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + th * 0.08, ty + th * 0.5, tx - th * 0.04, ty + th); g.stroke();
+        for (let i = 0; i < 420; i++) {
+          const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * th * 0.55;
+          const x = tx - th * 0.04 + Math.cos(a) * r * 1.2, y = ty + th * 1.35 + Math.sin(a) * r * 0.8;
+          g.fillStyle = `rgba(255,255,255,${(0.35 + rand() * 0.55).toFixed(2)})`;
+          g.fillRect(x, y, 3.5, 3.5);
+        }
+      }
+
+      // a small moon, lit from the side, with a ladder leaning on it that reaches down to nothing
+      {
+        const [mx, my, mr] = P.moon;
+        const rg = g.createRadialGradient(mx - mr * 0.45, my - mr * 0.4, mr * 0.1, mx, my, mr * 1.05);
+        rg.addColorStop(0, "rgba(255,255,255,.95)"); rg.addColorStop(0.7, "rgba(255,255,255,.55)"); rg.addColorStop(1, "rgba(255,255,255,.12)");
+        g.fillStyle = rg; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = "rgba(0,0,0,.35)";
+        [[0.3, 0.2, 0.22], [-0.25, 0.35, 0.14], [0.1, -0.35, 0.12]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, r * mr, 0, Math.PI * 2); g.fill(); });
+        g.globalCompositeOperation = "lighter";
+        const [lx, ly] = P.ladder;
+        const top = [mx - mr * 0.55, my + mr * 0.7];
+        const along = [lx - top[0], ly - top[1]], len = Math.hypot(...along), nx = -along[1] / len, ny = along[0] / len, gap = mr * 0.42;
+        const rail = (s) => {
+          const lg = g.createLinearGradient(top[0], top[1], lx, ly);
+          lg.addColorStop(0, "rgba(255,255,255,1)"); lg.addColorStop(1, "rgba(255,255,255,.05)");
+          g.strokeStyle = lg; g.lineWidth = Math.max(4, mr * 0.12);
+          g.beginPath(); g.moveTo(top[0] + nx * gap * s, top[1] + ny * gap * s); g.lineTo(lx + nx * gap * s, ly + ny * gap * s); g.stroke();
+        };
+        rail(-0.5); rail(0.5);
+        for (let t = 0.06; t < 0.92; t += 0.09) {
+          const x = top[0] + along[0] * t, y = top[1] + along[1] * t;
+          g.strokeStyle = `rgba(255,255,255,${(0.95 * (1 - t * 0.85)).toFixed(2)})`;
+          g.beginPath(); g.moveTo(x - nx * gap * 0.5, y - ny * gap * 0.5); g.lineTo(x + nx * gap * 0.5, y + ny * gap * 0.5); g.stroke();
+        }
+      }
+
+      // a staircase climbing out of the dark and stopping in mid-air (not on phones: no room above the words)
+      if (P.stairs) {
+        const [x0, y0, x1, y1, n] = P.stairs;
+        const sw = (x1 - x0) / n, sh = (y0 - y1) / n;
+        for (let i = 0; i < n; i++) {
+          const x = x0 + i * sw, y = y0 - (i + 1) * sh, a = 0.8 * (1 - i / n) + 0.25;
+          g.fillStyle = `rgba(255,255,255,${(a * 0.42).toFixed(3)})`;
+          g.fillRect(x, y, sw * 2.2, sh);
+          g.fillStyle = `rgba(255,255,255,${Math.min(1, a * 1.3).toFixed(3)})`;
+          g.fillRect(x, y, sw * 2.2, Math.max(4, sh * 0.28));
+        }
+      }
+      put(L.sky, SIGNAL.ascii(c, { w: W, h: H, cell, gamma: 0.9, gain: 1.1, floor: 0.05, fray: 0.5, shift: 9, seed: 57, block: 0.985 }));
+
+      // the butterfly of light, bigger than the moon: blue wings, a white body
+      const [bx, by, bs] = P.bfly;
+      {
+        const n = Math.round(bs);
+        const [bc, bg] = src(n, n);
+        butterfly(bg, n);
+        const o = { w: n, h: n, cell: phone ? 3 : 4, fray: 0.4, shift: 4 };
+        const wings = SIGNAL.ascii(bc, { ...o, color: "158,197,255", gamma: 0.75, gain: 1.2, floor: 0.06, block: 0.999, seed: 91 });
+        const core = SIGNAL.ascii(bc, { ...o, color: "246,250,255", gamma: 2.4, gain: 1.15, floor: 0.32, block: 0.9, fray: 0.2, shift: 0, seed: 92 });
+        const wrap = document.createElement("div");
+        wrap.className = "bfly";
+        Object.assign(wrap.style, { left: `${48 + bx - n / 2}px`, top: `${by - n / 2}px`, width: `${n}px`, height: `${n}px` });
+        wrap.append(wings, core);
+        L.sky.appendChild(wrap);
+      }
+
+      // near dust: a few big out-of-focus specks
+      {
+        const dpr = Math.min(2, devicePixelRatio || 1);
+        const d = document.createElement("canvas");
+        d.width = Math.round(W * dpr); d.height = Math.round(H * dpr);
+        const dg = d.getContext("2d");
+        dg.scale(dpr, dpr);
+        for (let i = 0; i < (phone ? 12 : 22); i++) {
+          const x = rand() * W, y = H * (0.25 + rand() * 0.75), r = 1 + rand() * 3.5;
+          const rg = dg.createRadialGradient(x, y, 0, x, y, r * 3);
+          rg.addColorStop(0, `rgba(233,230,223,${(0.18 + rand() * 0.3).toFixed(2)})`); rg.addColorStop(1, "rgba(233,230,223,0)");
+          dg.fillStyle = rg; dg.beginPath(); dg.arc(x, y, r * 3, 0, Math.PI * 2); dg.fill();
+        }
+        put(L.near, d);
+      }
+
+      // the instruments, trying anyway: a box on each thing, its coordinates, and a measurement that can't be one
+      const tag = (x, y, w, h, say, cls = "") => {
+        const l = x - w / 2, t = y - h / 2;
+        return `<g class="box ${cls}"><rect x="${l.toFixed(1)}" y="${t.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/>` +
+          (say ? `<text x="${l.toFixed(1)}" y="${(t - 20).toFixed(1)}">x: ${pad(x, 4)} y: ${pad(y, 4)}<tspan x="${l.toFixed(1)}" dy="13">${say}</tspan></text>` : "") + "</g>";
+      };
+      const [mx, my, mr] = P.moon, [sx0, sy0, sx1, sy1] = P.stairs || [];
+      const treeY = crest(0, P.tree) + H * 0.125;
+      // the butterfly's dust, still hanging where it flew
+      let dust = "";
+      for (let i = 0; i < 40; i++) {
+        const t = rand(), x = bx - bs * (0.3 + t * 0.9) + (rand() - 0.5) * 30, y = by + Math.sin(t * 5) * bs * 0.18 + bs * 0.12 + (rand() - 0.5) * 30;
+        dust += `<circle class="dust" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + rand() * 1.3).toFixed(2)}" opacity="${((1 - t) * (0.3 + rand() * 0.6)).toFixed(2)}"/>`;
+      }
+      L.sky.querySelector(".hud")?.remove();
+      L.sky.insertAdjacentHTML("beforeend", `<svg class="hud" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dust}` +
+        tag(bx, by, bs * 0.8, bs * 0.72, "size: bigger than the moon", "accent") +
+        tag(bx + bs * 0.2, by - bs * 0.36, bs * 0.12, bs * 0.12, "", "accent") +
+        tag(mx, my, mr * 2.8, mr * 2.8, "distance: two sleeps") +
+        tag(P.tree - H * 0.004, treeY, H * (phone ? 0.11 : 0.16), H * (phone ? 0.12 : 0.17), "gravity: optional") +
+        (phone ? "" : tag(sx1 + (sx1 - sx0) * 0.05, sy1 + H * 0.04, W * 0.07, H * 0.11, "leads: up, mostly")) +
+        "</svg>");
     }
 
-    // a person, drawn as one soft shape: head, shoulders, a body, two legs, one arm reaching up to the light
-    function figure(g, x, y, h) {
+    // a butterfly of light, seen a little from the side: the near wings full, the far ones foreshortened,
+    // each wing bright at the body and fading to its edge, dark veins through it, a lit rim, a glowing body
+    function butterfly(g, s) {
+      const u = s / 100;
       g.save();
-      g.translate(x, y);
-      g.fillStyle = "rgba(255,255,255,.92)"; g.strokeStyle = "rgba(255,255,255,.92)";
+      g.translate(s * 0.5, s * 0.56);
+      g.rotate(-0.38);
       g.lineCap = "round"; g.lineJoin = "round";
-      g.shadowColor = "rgba(255,255,255,.9)"; g.shadowBlur = h * 0.12;
-      const u = h / 100;
-      // legs, a small step apart
-      g.lineWidth = 7 * u;
-      g.beginPath(); g.moveTo(-3 * u, -48 * u); g.lineTo(-6 * u, -24 * u); g.lineTo(-7 * u, 0); g.stroke();
-      g.beginPath(); g.moveTo(3 * u, -48 * u); g.lineTo(5 * u, -24 * u); g.lineTo(8 * u, -1 * u); g.stroke();
-      // the body, shoulders to hips
-      g.beginPath();
-      g.moveTo(-9 * u, -80 * u); g.lineTo(9 * u, -81 * u); g.lineTo(7 * u, -50 * u); g.lineTo(-7 * u, -50 * u); g.closePath(); g.fill();
-      // head
-      g.beginPath(); g.arc(0.5 * u, -90 * u, 6.2 * u, 0, Math.PI * 2); g.fill();
-      // the raised arm, reaching
-      g.lineWidth = 5 * u;
-      g.beginPath(); g.moveTo(7 * u, -78 * u); g.lineTo(14 * u, -94 * u); g.lineTo(20 * u, -108 * u); g.stroke();
-      // the other arm, hanging
-      g.beginPath(); g.moveTo(-8 * u, -78 * u); g.lineTo(-11 * u, -62 * u); g.lineTo(-12 * u, -48 * u); g.stroke();
-      // a brighter core, so the middle of the body clips to solid blocks
+      const wing = (side, k) => {
+        const X = (v) => side * k * v * u, Y = (v) => v * u;
+        const upper = new Path2D(), lower = new Path2D();
+        upper.moveTo(0, Y(-5));
+        upper.bezierCurveTo(X(12), Y(-40), X(46), Y(-48), X(44), Y(-24));
+        upper.bezierCurveTo(X(42), Y(-8), X(18), Y(-2), 0, 0);
+        lower.moveTo(0, Y(2));
+        lower.bezierCurveTo(X(30), Y(2), X(36), Y(26), X(20), Y(32));
+        lower.bezierCurveTo(X(9), Y(35), X(2), Y(18), 0, Y(7));
+        [[upper, 46], [lower, 34]].forEach(([path, reach]) => {
+          const rg = g.createRadialGradient(0, 0, 0, 0, 0, reach * u * Math.max(k, 0.6));
+          rg.addColorStop(0, "rgba(255,255,255,.95)"); rg.addColorStop(0.45, "rgba(255,255,255,.62)"); rg.addColorStop(1, "rgba(255,255,255,.28)");
+          g.fillStyle = rg; g.fill(path);
+          g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 1.6 * u; g.stroke(path);
+        });
+        // veins, fanning out from the body
+        g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 1.1 * u;
+        [[-30, 30], [-38, 16], [-22, 40], [-12, 42]].forEach(([y, x]) => { g.beginPath(); g.moveTo(0, Y(-3)); g.quadraticCurveTo(X(x * 0.5), Y(y * 0.7), X(x), Y(y)); g.stroke(); });
+        [[18, 26], [28, 16]].forEach(([y, x]) => { g.beginPath(); g.moveTo(0, Y(4)); g.quadraticCurveTo(X(x * 0.5), Y(y * 0.5), X(x), Y(y)); g.stroke(); });
+      };
+      wing(-1, 0.58);
+      wing(1, 1);
+      // the body and its glow
+      g.shadowColor = "#fff"; g.shadowBlur = 8 * u;
+      g.fillStyle = "#fff";
+      g.beginPath(); g.ellipse(0, Y0(2), 2.6 * u, 15 * u, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0, -15 * u, 3 * u, 0, Math.PI * 2); g.fill();
       g.shadowBlur = 0;
-      g.globalAlpha = 0.35;
-      g.beginPath(); g.ellipse(0, -68 * u, 4 * u, 12 * u, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(0.5 * u, -90 * u, 3.5 * u, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 0.9 * u;
+      g.beginPath(); g.moveTo(0, -17 * u); g.quadraticCurveTo(-3 * u, -26 * u, -8 * u, -29 * u); g.stroke();
+      g.beginPath(); g.moveTo(0, -17 * u); g.quadraticCurveTo(2 * u, -27 * u, 6 * u, -31 * u); g.stroke();
       g.restore();
+      function Y0(v) { return v * u; }
     }
+
 
     let W = 0;
     const build = () => { W = hero.clientWidth; scene(); hero.classList.add("is-ready"); };
     SIGNAL.ready().then(build);
     addEventListener("resize", () => { if (Math.abs(hero.clientWidth - W) > 40) { clearTimeout(build.t); build.t = setTimeout(build, 250); } });
-
-    // parallax: each layer follows the scroll at its own depth, eased so the land glides after the page, and
-    // leans toward the cursor; the words rise and fade. Nothing runs while the hero is off screen.
-    let cur = scrollY, mx = 0, my = 0, tx = 0, ty = 0, raf = 0, away = false;
-    let H = hero.offsetHeight;
-    addEventListener("resize", () => { H = hero.offsetHeight; }, { passive: true });
-    const layers = Object.entries(L).map(([k, el]) => [el, DEPTH[k]]);
-    function frame() {
-      raf = 0;
-      const target = Math.min(scrollY, H * 1.1);
-      cur += (target - cur) * (calm ? 1 : 0.09);
-      tx += (mx - tx) * 0.06;
-      ty += (my - ty) * 0.06;
-      if (!calm) {
-        layers.forEach(([el, d]) => {
-          el.style.transform = `translate3d(${(-tx * d[1]).toFixed(2)}px, ${(cur * d[0] - ty * d[2]).toFixed(2)}px, 0)`;
-        });
-        const fade = String(Math.max(0, 1 - cur / (H * 0.55)).toFixed(3));
-        poster.style.transform = `translate3d(${(-tx * 6).toFixed(2)}px, ${(cur * 0.3).toFixed(2)}px, 0)`;
-        door.style.transform = `translate3d(${(-tx * 6).toFixed(2)}px, ${(cur * 0.22).toFixed(2)}px, 0)`;
-        poster.style.opacity = door.style.opacity = fade;
-      }
-      if (Math.abs(target - cur) > 0.2 || Math.abs(mx - tx) > 0.001 || Math.abs(my - ty) > 0.001) raf = requestAnimationFrame(frame);
-    }
-    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    addEventListener("scroll", () => { if (!away || scrollY < H * 1.2) kick(); }, { passive: true });
-    if (fine && !calm) addEventListener("pointermove", (e) => {
-      if (away) return;
-      mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; kick();
-    }, { passive: true });
-    new IntersectionObserver(([e]) => { away = !e.isIntersecting; }).observe(hero);
-    kick();
   }
 })();
