@@ -155,6 +155,21 @@ body::after {
 .arr-n b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .arr-say { color: var(--faint); }
 .gate .trail { position: absolute; z-index: 1; }
+/* taps: the arrival number is a quiet button; the hole's clock lights up when it jumps; a reticle locks on */
+.arr-n { all: unset; color: var(--bone); letter-spacing: .06em; font: inherit; border-bottom: 1px dashed rgba(233, 230, 223, .3); padding-bottom: 2px; transition: color .2s ease, border-color .2s ease; }
+.arr-n:hover, .arr-n:focus-visible { color: #fff; border-color: var(--signal); }
+.arr-n:active { scale: .96; }
+.hud .clock text { transition: fill .6s ease; }
+.hud .clock.jump text { fill: var(--signal); transition: none; }
+.tap { position: absolute; z-index: 5; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; }
+.tap svg { width: 100%; height: 100%; overflow: visible; }
+.tap path { fill: none; stroke: var(--bone); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.tap.hot path { stroke: var(--signal); }
+@media (prefers-reduced-motion: no-preference) {
+  .tap { animation: lock .62s cubic-bezier(.22, 1, .36, 1) forwards; }
+  @keyframes lock { from { scale: 1.9; opacity: 0; } 30% { opacity: 1; } 70% { scale: 1; opacity: 1; } to { scale: .9; opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .tap { animation: fade .6s ease forwards; } @keyframes fade { to { opacity: 0; } } }
 .gate .bfly { will-change: transform, opacity; }
 .gate .bfly canvas { will-change: transform; }
 .hud .track rect, .hud .track circle { transition: none; }
@@ -356,5 +371,6 @@ body::after {
    target bracket in the signal blue. Fine pointers only; plain CSS */
 @media (pointer: fine) {
   html, body { cursor: url("assets/poems/cross.svg") 12 12, crosshair; }
+  .gate:active { cursor: url("assets/poems/cross-press.svg") 12 12, crosshair; }
   a, button, summary, label, [role="button"], .index a { cursor: url("assets/poems/cross-link.svg") 16 16, pointer; }
 }

@@ -654,7 +654,18 @@ const POEMS = [
     hero.querySelectorAll(".gl").forEach((el) => { L[el.dataset.layer] = el; });
     // arrival: every visit to this page is counted (once a browser session, on the live site only) by a small
     // public counter (Abacus, no key, no cookies: only the hit), and the visitor is told their number
-    const arrival = document.getElementById("arrival");
+    const arrival = document.getElementById("arrival"), landed = performance.now();
+    // letters settle left to right out of noise
+    const scramble = (el, to) => {
+      if (still) { el.textContent = to; return; }
+      const t0 = performance.now(), noise = "·:;-=+*x%#01";
+      const go = (now) => {
+        const k = Math.min(1, (now - t0) / 520), n = Math.floor(to.length * k);
+        el.textContent = to.slice(0, n) + Array.from(to.slice(n), (ch) => (ch === " " ? " " : noise[(Math.random() * noise.length) | 0])).join("");
+        if (k < 1) requestAnimationFrame(go);
+      };
+      requestAnimationFrame(go);
+    };
     if (arrival) {
       const live = !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname);
       const KEY = "rohitgentyal-unmapped/arrivals";
@@ -669,7 +680,15 @@ const POEMS = [
         const th = n % 100 > 10 && n % 100 < 14 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
         const digits = Math.max(4, String(n).length);
         arrival.setAttribute("aria-label", `You are arrival number ${n}, the ${n}${th} to land here.`);
-        arrival.innerHTML = `<span class="arr-k" aria-hidden="true">Arrival</span><span class="arr-n" aria-hidden="true">Nº <b>${"0".repeat(digits)}</b></span><span class="arr-say" aria-hidden="true">you are the ${n}${th} to land here</span>`;
+        arrival.innerHTML = `<span class="arr-k" aria-hidden="true">Arrival</span><button class="arr-n" type="button" aria-label="When did I land?">Nº <b>${"0".repeat(digits)}</b></button><span class="arr-say" aria-live="polite">you are the ${n}${th} to land here</span>`;
+        // tap the number: it tells you when you landed, here and out there, then goes back
+        const say = arrival.querySelector(".arr-say"), first = say.textContent;
+        arrival.querySelector(".arr-n").addEventListener("click", () => {
+          const here = (performance.now() - landed) / 1000, there = here * 61362;
+          const to = `you landed ${hms(here)} ago here, ${Math.floor(there / 31557600)}y ${pad(Math.floor((there % 31557600) / 86400), 3)}d ago out there`;
+          scramble(say, to);
+          clearTimeout(say.t); say.t = setTimeout(() => scramble(say, first), 4200);
+        });
         arrival.hidden = false;
         const b = arrival.querySelector("b");
         if (still) { b.textContent = String(n).padStart(digits, "0"); return; }
@@ -730,8 +749,8 @@ const POEMS = [
       const beam = (x) => 1.25 - 0.55 * Math.max(-1, Math.min(1, (x - cx) / (R * 3)));
 
       // far off, another galaxy, tilted: the only other place out here, turning too slowly to see
+      const gx = phone ? W * 0.2 : W * 0.17, gy = phone ? H * 0.1 : H * 0.21, gr = phone ? W * 0.12 : H * 0.17, rot = -0.35;
       {
-        const gx = phone ? W * 0.2 : W * 0.17, gy = phone ? H * 0.1 : H * 0.21, gr = phone ? W * 0.12 : H * 0.17, rot = -0.35;
         glow(gx, gy, gr * 0.45, gr * 0.2, 0.55, rot);
         for (let i = 0; i < 9000; i++) {
           const arm = i % 2, t = Math.pow(rand(), 0.7) * 3.4;
@@ -803,11 +822,15 @@ const POEMS = [
       put(L.sky, sky);
       // the cells that move: the disk's light streams round the hole; everything else shimmers like a live
       // signal, slower the closer it is to the hole, frozen at its edge (time runs slower there)
-      const G = sky.grid, disk = [], rest = [];
+      const G = sky.grid, disk = [], rest = [], gal = [];
+      const gc = Math.cos(-rot), gs = Math.sin(-rot);
       for (let r = 0; r < G.rows; r++) for (let k = 0; k < G.cols; k++) {
         const l = G.L[r * G.cols + k];
         if (l < 0) continue;
         const x = (k + 0.5) * G.cw, y = (r + 0.5) * G.ch, d = Math.hypot(x - cx, y - cy) / R;
+        // the far galaxy's cells: its arms can turn
+        const lx = (x - gx) * gc - (y - gy) * gs, ly = ((x - gx) * gs + (y - gy) * gc) / 0.42, dg = Math.hypot(lx, ly) / gr;
+        if (dg < 1.15) { gal.push([k, r, l, Math.atan2(ly, lx), dg]); continue; }
         if (Math.abs(y - cy) < R * 0.3 && Math.abs(x - cx) < R * 3.9) disk.push([k, r, l, (x - cx) / R * 2.4]);
         else if (d > 0.98 && d < 1.95) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3]);
         else rest.push([k, r, l, Math.max(0, Math.min(1, (d - 1.4) / 4))]);
@@ -885,12 +908,13 @@ const POEMS = [
       // where the butterfly goes: up and round into the edge of the hole, which it never quite reaches
       const side = bx < cx ? -1 : 1;
       const E = [cx + side * R * 0.5, cy + R * 1.2], C = [bx + side * R * 0.8, (by + E[1]) / 2 - R * 0.2];
-      // the dust canvas covers only the butterfly's path, so clearing it each frame stays cheap
-      const pad2 = bs, tx0 = Math.min(bx, C[0], E[0]) - pad2, ty0 = Math.min(by, C[1], E[1]) - pad2;
-      trail.width = Math.ceil(Math.max(bx, C[0], E[0]) + pad2 - tx0); trail.height = Math.ceil(Math.max(by, C[1], E[1]) + pad2 - ty0);
-      Object.assign(trail.style, { left: `${48 + tx0}px`, top: `${ty0}px`, width: `${trail.width}px`, height: `${trail.height}px` });
+      // the dust canvas (1x, it only holds soft dots)
+      const tx0 = 0, ty0 = 0;
+      trail.width = Math.ceil(W); trail.height = Math.ceil(H);
+      Object.assign(trail.style, { top: "0px", width: `${trail.width}px`, height: `${trail.height}px` });
       A = { sky, disk, rest, trail, tg: trail.getContext("2d"), wrap: L.sky.querySelector(".bfly"), wings: [...L.sky.querySelectorAll(".bfly canvas")],
-        bx, by, bs, C, E, cx, cy, tx0, ty0, clock: hud.querySelector(".clock text"), track: hud.querySelector(".track"), t0: performance.now() };
+        bx, by, bs, C, E, cx, cy, tx0, ty0, clock: hud.querySelector(".clock text"), track: hud.querySelector(".track"), t0: performance.now(),
+        R, W, H, horizon, fx, feet, fh, hand, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
     }
 
     // a butterfly of light, seen a little from the side: the near wings full, the far ones foreshortened,
@@ -954,6 +978,8 @@ const POEMS = [
           const [k, r, l, ph] = D[i];
           SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.6 + 0.55 * (0.5 + 0.5 * Math.sin(ph - t * 1.5)))));
         }
+        // the far galaxy: its arms turn, barely, unless a tap set it spinning
+        for (const [k, r, l, th, dg] of A.gal) SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.55 + 0.6 * (0.5 + 0.5 * Math.sin(2 * th - 9 * dg + A.spin))) * (1 + A.boost * 0.08 * (1 - dg))));
         // the shimmer: a few cells a frame change glyph, as often as their clock allows
         const S = A.rest;
         for (let i = 0; i < 260; i++) {
@@ -961,6 +987,9 @@ const POEMS = [
           if (Math.random() < w) SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.8 + Math.random() * 0.35)), Math.random() < 0.5 ? -1 : 1);
         }
       }
+      A.spin += dt * (0.25 + A.boost * 2.2); A.boost *= Math.exp(-dt * 0.9);
+      waves(now);
+      flies(now, dt);
       // the butterfly: leaves the hand, falls toward the hole, slows, shrinks and fades at its edge; then the next
       const T = 15, u = (t % T) / T, kk = 3.4, p = (1 - Math.exp(-kk * u)) / (1 - Math.exp(-kk)), q = 1 - p;
       const X = q * q * A.bx + 2 * q * p * A.C[0] + p * p * A.E[0] + Math.sin(t * 1.3) * A.bs * 0.06 * q;
@@ -987,11 +1016,112 @@ const POEMS = [
         tx.firstChild.nodeValue = `x: ${pad(X, 4)} y: ${pad(Y, 4)}`;
         ts.textContent = p < 0.12 ? "status: leaving" : p < 0.8 ? "status: unsaid" : "status: still falling";
         // two clocks: one hour here is seven years out there
-        const there = t * 61362, yr = 31557600;
+        const there = t * 61362 + A.extra, yr = 31557600;
         A.clock.firstChild.nodeValue = `here ${hms(t)}`;
         A.clock.querySelector("tspan").textContent = `out there: ${Math.floor(there / yr)}y ${pad(Math.floor((there % yr) / 86400), 3)}d ${pad(Math.floor((there % 86400) / 3600))}h`;
       }
     }
+    // ---- taps (2026-12-07, my ask after siddhantvij.com: "on tap interactions"; our own ideas, not his).
+    // Each answer starts where the finger lands and fits what was touched: the black hole bends a ring of
+    // light through the sky and the far clock jumps seven years; the ground ripples like water; anywhere in
+    // the sky a butterfly leaves from the tap and falls toward the hole; the person lets one go from their
+    // hand; the far galaxy spins up and slows. A reticle locks on wherever you press. No sound.
+    const YR = 31557600;
+    // a ring that travels out from a point, lighting the glyph cells it passes; flat > 1 squashes it into
+    // the ground's perspective. Cells it leaves go back to what they were.
+    function waves(now) {
+      const G = A.sky.grid, next = new Map();
+      A.waves = A.waves.filter((w) => (now - w.t0) / 1000 < w.life);
+      for (const w of A.waves) {
+        const age = (now - w.t0) / 1000, fade = 1 - age / w.life;
+        for (let ring = 0; ring < w.rings; ring++) {
+          const rr = w.r0 + w.v * age - ring * w.gap;
+          if (rr < 0) continue;
+          const reach = rr + w.bw, c0 = Math.max(0, Math.floor((w.x - reach) / G.cw)), c1 = Math.min(G.cols - 1, Math.ceil((w.x + reach) / G.cw));
+          const r0 = Math.max(0, Math.floor((w.y - reach / w.flat) / G.ch)), r1 = Math.min(G.rows - 1, Math.ceil((w.y + reach / w.flat) / G.ch));
+          for (let r = r0; r <= r1; r++) {
+            const y = (r + 0.5) * G.ch;
+            if (w.ground && y < A.horizon + 4) continue;
+            for (let k = c0; k <= c1; k++) {
+              const x = (k + 0.5) * G.cw, d = Math.hypot(x - w.x, (y - w.y) * w.flat), off = Math.abs(d - rr);
+              if (off > w.bw) continue;
+              const i = r * G.cols + k, add = w.amp * fade * (1 - off / w.bw) * (ring ? 0.55 : 1);
+              next.set(i, Math.max(next.get(i) || 0, add));
+            }
+          }
+        }
+      }
+      for (const [i, add] of next) {
+        const base = Math.max(0, A.sky.grid.L[i]);
+        SIGNAL.cell(A.sky, i % G.cols, (i / G.cols) | 0, Math.min(1, base + add), 1);
+      }
+      for (const i of A.dirty.keys()) if (!next.has(i)) SIGNAL.cell(A.sky, i % G.cols, (i / G.cols) | 0, A.sky.grid.L[i]);
+      A.dirty = next;
+    }
+    // a butterfly that leaves from a point and falls toward the nearest edge of the hole
+    function release(x, y, sc) {
+      if (A.flies.length > 5) A.flies.shift().el.remove();
+      const n = A.wrap.offsetWidth, el = document.createElement("div");
+      el.className = "bfly";
+      const wings = A.wings.map((cv) => { const k = document.createElement("canvas"); k.width = cv.width; k.height = cv.height; k.getContext("2d").drawImage(cv, 0, 0); return k; });
+      el.append(...wings);
+      Object.assign(el.style, { left: `${48 + x - n / 2}px`, top: `${y - n / 2}px`, width: `${n}px`, height: `${n}px`, opacity: 0 });
+      A.wrap.before(el);
+      const dx = x - A.cx, dy = y - A.cy, dl = Math.hypot(dx, dy) || 1;
+      const E = [A.cx + dx / dl * A.R * 1.22, A.cy + dy / dl * A.R * 1.22];
+      const C = [(x + E[0]) / 2 - dy / dl * A.R * 0.55, (y + E[1]) / 2 + dx / dl * A.R * 0.55];
+      A.flies.push({ el, wings, x, y, C, E, sc, t0: performance.now(), flap: Math.random() * 6 });
+    }
+    function flies(now, dt) {
+      const tg = A.tg;
+      A.flies = A.flies.filter((f) => {
+        const age = (now - f.t0) / 1000, u = Math.min(1, age / 9), p = (1 - Math.exp(-3.4 * u)) / (1 - Math.exp(-3.4)), q = 1 - p;
+        const X = q * q * f.x + 2 * q * p * f.C[0] + p * p * f.E[0], Y = q * q * f.y + 2 * q * p * f.C[1] + p * p * f.E[1];
+        const s = f.sc * (1 - 0.8 * p), o = Math.min(1, age / 0.3) * Math.min(1, (1 - p) / 0.25);
+        f.flap += dt * Math.PI * 2 * 2.8 * (1 - 0.95 * p);
+        f.el.style.transform = `translate(${(X - f.x).toFixed(1)}px, ${(Y - f.y).toFixed(1)}px) scale(${s.toFixed(3)})`;
+        f.el.style.opacity = o.toFixed(3);
+        const sx = (0.28 + 0.72 * Math.abs(Math.cos(f.flap))).toFixed(3);
+        for (const cv of f.wings) cv.style.transform = `scaleX(${sx})`;
+        tg.fillStyle = `rgba(158,197,255,${(0.5 * o).toFixed(2)})`;
+        tg.fillRect(X + (Math.random() - 0.5) * A.bs * 0.25 * s, Y + (Math.random() - 0.5) * A.bs * 0.25 * s, 1.5, 1.5);
+        if (u >= 1) { f.el.remove(); return false; }
+        return true;
+      });
+    }
+    // the reticle: four corners that lock on where you pressed
+    function lock(px, py, hot) {
+      const m = document.createElement("span");
+      m.className = `tap${hot ? " hot" : ""}`;
+      m.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M1 11V1h10M33 1h10v10M43 33v10H33M11 43H1V33"/></svg>';
+      Object.assign(m.style, { left: `${px}px`, top: `${py}px` });
+      hero.appendChild(m);
+      setTimeout(() => m.remove(), 700);
+    }
+    hero.addEventListener("click", (e) => {
+      if (!A || e.target.closest("a, button, h1, p, .arrival")) return;
+      const rect = hero.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+      // the layers are pushed in a little (scale about the hole): undo that to find the scene point
+      const k = parseFloat(getComputedStyle(L.sky).scale) || 1, x = A.cx + (px - A.cx) / k, y = A.cy + (py - A.cy) / k;
+      const big = e.pointerType === "touch" ? 1.5 : 1;          // fingers get a bigger target
+      const now = performance.now();
+      const onPerson = Math.abs(x - A.fx) < Math.max(A.fh * 0.4, 22) * big && y > A.feet - A.fh * 1.15 - 10 * big && y < A.feet + 8 * big;
+      const lx = (x - A.gx) * Math.cos(-A.rot) - (y - A.gy) * Math.sin(-A.rot), ly = ((x - A.gx) * Math.sin(-A.rot) + (y - A.gy) * Math.cos(-A.rot)) / 0.42;
+      const onGalaxy = Math.hypot(lx, ly) < A.gr * 1.1 * big;
+      const onHole = Math.hypot(x - A.cx, y - A.cy) < A.R * 1.5 * big;
+      lock(px, py, onPerson || onGalaxy || onHole);
+      if (still) { if (onHole) A.extra += 7 * YR; return; }
+      if (onPerson) release(A.hand[0], A.hand[1], 0.85);
+      else if (onGalaxy) A.boost = 5;
+      else if (onHole) {
+        A.waves.push({ x: A.cx, y: A.cy, t0: now, r0: A.R * 1.05, v: 560, bw: 18, amp: 0.65, life: 2.4, flat: 1, rings: 2, gap: 70 });
+        A.extra += 7 * YR;
+        A.clock.parentNode.classList.add("jump");
+        setTimeout(() => A.clock.parentNode.classList.remove("jump"), 900);
+      } else if (y > A.horizon) A.waves.push({ x, y, t0: now, r0: 0, v: 300, bw: 16, amp: 0.95, life: 2.2, flat: 3, rings: 3, gap: 50, ground: true });
+      else release(x, y, 0.6);
+    });
+
     const run = (on) => { cancelAnimationFrame(raf); raf = 0; last = 0; if (on && !still) raf = requestAnimationFrame(tick); };
     new IntersectionObserver(([e]) => run(e.isIntersecting)).observe(hero);
 
