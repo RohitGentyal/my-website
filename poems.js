@@ -642,7 +642,7 @@ const POEMS = [
   // ---- poems.html, the hero: UNMAPPED, shot the way a Christopher Nolan film would be (my ask, 2026-12-07):
   // one image at an impossible scale. A black hole hangs over the land, its disk of light bent up over the top
   // and under the bottom of the dark; the land runs to the horizon and the far city folds up overhead, hanging
-  // upside down from the sky; one small person stands on the ground looking up, and beside their raised hand a
+  // upside down from the sky; and just above the ground a
   // blue butterfly of light (the only colour) is leaving: something never said. Time runs slower here.
   // The instruments still try: tracking boxes read out coordinates and a measurement that can't be one.
   // All drawn in code, printed as glyphs by signal.js. Still: no parallax here (my ask, 2026-12-07).
@@ -709,10 +709,10 @@ const POEMS = [
       const rand = SIGNAL.rng(20261207);
       const cell = phone ? 4 : 5;
       const src = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); return [c, g]; };
-      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly, .one, .trail").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
+      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly, .trail").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
       const TAU = Math.PI * 2;
 
-      // the frame: where the black hole hangs, where the horizon is, where the one person stands
+      // the frame: where the black hole hangs, where the horizon is, where the butterfly starts
       const cx = phone ? W * 0.56 : W * 0.6, cy = phone ? H * 0.185 : H * 0.32;
       const R = phone ? W * 0.16 : H * 0.15;
       const horizon = phone ? H * 0.33 : H * 0.64;
@@ -765,7 +765,7 @@ const POEMS = [
       // the black hole, expanded after my reference (2026-12-07): a long tilted disk of streaming filaments,
       // the side turning toward us (lower right) brighter, thin crisp rings of bent light hugging a clean
       // round shadow; the land is in front, so nothing of it shows below the horizon
-      const TILT = phone ? 0.5 : 0.62, FLAT = 0.2, ct = Math.cos(TILT), st = Math.sin(TILT);
+      const TILT = 0, FLAT = 0.2, ct = Math.cos(TILT), st = Math.sin(TILT);
       const onDisk = (rho, ph) => { const u = Math.cos(ph) * rho, v = Math.sin(ph) * rho * FLAT; return [cx + u * ct - v * st, cy + u * st + v * ct]; };
       const strands = (front, count, r0, r1, bright) => {
         for (let i = 0; i < count; i++) {
@@ -861,23 +861,11 @@ const POEMS = [
       trail.className = "trail";
       L.sky.appendChild(trail);
 
-      // the one person, small, standing on the ground, back to us. They are alive (see pose() below): they
-      // lift a hand and let each butterfly go, watch it fall, sway, their coat pulled toward the hole; time
-      // leaves echoes of them behind; they stand on the grid as on still water, with a faint reflection
+      // where the butterfly of light first appears, just above the ground
       const hand = [fx + fh * 0.26, feet - fh * 1.08];
-      let person;
-      {
-        const n = Math.round(fh * 1.5), [pc, pg] = src(n, n);
-        const one = document.createElement("canvas"), ref = document.createElement("canvas");
-        one.className = "one"; ref.className = "one one-ref";
-        Object.assign(one.style, { left: `${48 + fx - n / 2}px`, top: `${feet - n + 4}px`, width: `${n}px`, height: `${n}px` });
-        Object.assign(ref.style, { left: `${48 + fx - n / 2}px`, top: `${feet + 2}px`, width: `${n}px`, height: `${n}px` });
-        L.sky.append(ref, one);
-        person = { n, pc, pg, s: fh / 100, one, ref };
-        figure(person, { arm: 1, open: 0, look: 0.3, up: 1, lean: 0, hem: 0, rest: 0 });
-      }
 
       // the butterfly of light, just leaving the raised hand: blue wings, a white body
+      // it rises out of the ground here, under the hole's bright side
       const bs = phone ? 76 : 132, bx = hand[0] + bs * 0.72, by = hand[1] - bs * (phone ? 0.05 : 0.3);
       {
         const n = Math.round(bs);
@@ -891,22 +879,6 @@ const POEMS = [
         Object.assign(wrap.style, { left: `${48 + bx - n / 2}px`, top: `${by - n / 2}px`, width: `${n}px`, height: `${n}px` });
         wrap.append(wings, core);
         L.sky.appendChild(wrap);
-      }
-
-      // near dust
-      {
-        const dpr = Math.min(2, devicePixelRatio || 1);
-        const d = document.createElement("canvas");
-        d.width = Math.round(W * dpr); d.height = Math.round(H * dpr);
-        const dg = d.getContext("2d");
-        dg.scale(dpr, dpr);
-        for (let i = 0; i < (phone ? 10 : 18); i++) {
-          const x = rand() * W, y = H * (0.25 + rand() * 0.75), r = 1 + rand() * 3.5;
-          const rg = dg.createRadialGradient(x, y, 0, x, y, r * 3);
-          rg.addColorStop(0, `rgba(233,230,223,${(0.18 + rand() * 0.3).toFixed(2)})`); rg.addColorStop(1, "rgba(233,230,223,0)");
-          dg.fillStyle = rg; dg.beginPath(); dg.arc(x, y, r * 3, 0, TAU); dg.fill();
-        }
-        put(L.near, d);
       }
 
       // the instruments, trying anyway
@@ -931,105 +903,9 @@ const POEMS = [
       Object.assign(trail.style, { top: "0px", width: `${trail.width}px`, height: `${trail.height}px` });
       A = { sky, disk, rest, trail, tg: trail.getContext("2d"), wrap: L.sky.querySelector(".bfly"), wings: [...L.sky.querySelectorAll(".bfly canvas")],
         bx, by, bs, C, E, cx, cy, tx0, ty0, clock: hud.querySelector(".clock text"), track: hud.querySelector(".track"), t0: performance.now(),
-        R, W, H, horizon, fx, feet, fh, hand, person, lastEcho: 0, wave: -1e9, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
+        R, W, H, horizon, fx, feet, fh, hand, cyc: -1, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
     }
 
-    // the person, drawn as a pose (all in units of a 100-tall figure, feet at 99) and printed as glyphs.
-    // arm 0 at the side … 1 raised; open spreads the fingers; look turns the head (−1 left … 1 right),
-    // up tips it back; lean sways the body over planted feet; hem is the coat's flutter
-    function figure(F, q) {
-      // an astronaut, seen from behind: a big helmet catching the hole's light on its edge, a life-support
-      // pack, a soft suit with ringed joints, boots, a glove; a loose tether drifts from the pack toward the
-      // hole (q.hem is its pull). Mid tones inside, a bright rim, dark seams, so the glyphs have something to
-      // read; feet stay planted, the body sways (q.lean)
-      const { n, pc, pg, s } = F, ox = n / 2, oy = n - 4;
-      const U = (x, y) => [ox + (x + q.lean * (1 - y / 100)) * s, oy - (100 - y) * s];
-      const mix = (a, b, k) => a + (b - a) * k;
-      const side = A && A.cx < A.fx ? -1 : 1;
-      pg.clearRect(0, 0, n, n);
-      pg.lineCap = "round"; pg.lineJoin = "round";
-      const W8 = (a) => `rgba(255,255,255,${a})`;
-      // the tether: from the pack, a slack curve drifting toward the hole
-      pg.strokeStyle = W8(0.55); pg.lineWidth = 1.6 * s * 1.4;
-      pg.beginPath(); pg.moveTo(...U(side * 9, 46));
-      pg.bezierCurveTo(...U(side * (20 + q.hem * 4), 62), ...U(side * (30 + q.hem * 6), 30 + q.hem * 6), ...U(side * (40 + q.hem * 8), 40 - q.hem * 4)); pg.stroke();
-      // legs and boots
-      pg.strokeStyle = W8(0.8); pg.lineWidth = 11 * s;
-      pg.beginPath(); pg.moveTo(...U(-6, 60)); pg.lineTo(...U(-7, 90)); pg.stroke();
-      pg.beginPath(); pg.moveTo(...U(6, 60)); pg.lineTo(...U(7, 90)); pg.stroke();
-      pg.fillStyle = W8(0.95);
-      pg.beginPath(); pg.moveTo(...U(-14, 99)); pg.lineTo(...U(-1, 99)); pg.lineTo(...U(-2, 90)); pg.lineTo(...U(-12, 90)); pg.closePath(); pg.fill();
-      pg.beginPath(); pg.moveTo(...U(14, 99)); pg.lineTo(...U(1, 99)); pg.lineTo(...U(2, 90)); pg.lineTo(...U(12, 90)); pg.closePath(); pg.fill();
-      // the suit
-      pg.fillStyle = W8(0.78);
-      pg.beginPath(); pg.moveTo(...U(-15, 24)); pg.lineTo(...U(15, 24)); pg.lineTo(...U(14, 64)); pg.lineTo(...U(-14, 64)); pg.closePath(); pg.fill();
-      // arms: one at rest, one rising to let go
-      pg.strokeStyle = W8(0.8); pg.lineWidth = 8.5 * s;
-      pg.beginPath(); pg.moveTo(...U(-13, 27)); pg.lineTo(...U(-17 - q.rest, 44)); pg.lineTo(...U(-16 - q.rest, 58)); pg.stroke();
-      const a = q.arm, el = [mix(17, 20, a), mix(44, 8, a)], hd = [mix(16, 26, a), mix(60, -8, a)];
-      pg.beginPath(); pg.moveTo(...U(13, 27)); pg.lineTo(...U(...el)); pg.lineTo(...U(...hd)); pg.stroke();
-      pg.fillStyle = W8(1); pg.beginPath(); pg.arc(...U(...hd), 4.6 * s, 0, Math.PI * 2); pg.fill();
-      if (q.open > 0.05) {
-        pg.strokeStyle = W8(1); pg.lineWidth = 2.6 * s;
-        for (let i = -1; i <= 1; i++) {
-          const ang = -Math.PI / 2 + 0.35 + i * 0.55 * q.open;
-          pg.beginPath(); pg.moveTo(...U(...hd)); pg.lineTo(...U(hd[0] + Math.cos(ang) * 8 * q.open, hd[1] + Math.sin(ang) * 8 * q.open)); pg.stroke();
-        }
-      }
-      // the life-support pack, with its seams
-      pg.fillStyle = W8(0.62);
-      pg.beginPath(); pg.moveTo(...U(-12, 26)); pg.lineTo(...U(12, 26)); pg.lineTo(...U(12, 52)); pg.lineTo(...U(-12, 52)); pg.closePath(); pg.fill();
-      pg.strokeStyle = "#000"; pg.lineWidth = 1.4 * s * 1.6;
-      [[-12, 36, 12, 36], [-12, 44, 12, 44], [0, 26, 0, 36]].forEach(([x0, y0, x1, y1]) => { pg.beginPath(); pg.moveTo(...U(x0, y0)); pg.lineTo(...U(x1, y1)); pg.stroke(); });
-      // ringed joints at the knees and the waist
-      [[-7, 76, 7], [7, 76, 7], [0, 62, 14]].forEach(([x, y, w]) => { pg.beginPath(); pg.moveTo(...U(x - w * 0.8, y)); pg.lineTo(...U(x + w * 0.8, y)); pg.stroke(); });
-      // the helmet, tipped back to look up, its edge lit by the hole on that side
-      const [hx, hy] = U(q.look * 2.4, 11 - q.up * 1.4), hr = 13.5 * s;
-      pg.fillStyle = "#000"; pg.beginPath(); pg.arc(hx, hy, hr + 3 * s, 0, Math.PI * 2); pg.fill();
-      pg.fillStyle = W8(0.72); pg.beginPath(); pg.arc(hx, hy, hr, 0, Math.PI * 2); pg.fill();
-      pg.strokeStyle = W8(1); pg.lineWidth = 2.4 * s * 1.3;
-      pg.beginPath(); pg.arc(hx, hy, hr, side > 0 ? -1.9 : Math.PI - 0.6, side > 0 ? 0.6 : Math.PI + 1.9); pg.stroke();
-      pg.strokeStyle = "#000"; pg.lineWidth = 1.6 * s * 1.5;
-      pg.beginPath(); pg.moveTo(...U(-10, 23)); pg.lineTo(...U(10, 23)); pg.stroke();
-      // a small antenna off the pack, with a light at its tip
-      pg.strokeStyle = W8(0.7); pg.lineWidth = 1.2 * s * 1.5;
-      pg.beginPath(); pg.moveTo(...U(-side * 9, 26)); pg.lineTo(...U(-side * 12, 12)); pg.stroke();
-      pg.fillStyle = W8(1); pg.beginPath(); pg.arc(...U(-side * 12, 12), 1.8 * s, 0, Math.PI * 2); pg.fill();
-      const o = { w: n, h: n, cell: 3, gamma: 1, gain: 1.05, floor: 0.18, fray: 0.12, shift: 0, block: 0.93, seed: 33 };
-      SIGNAL.ascii(pc, { ...o, into: F.one });
-      // a solid dark body behind the glyphs, so the horizon and the sky never show through the figure
-      const og = F.one.getContext("2d");
-      og.save(); og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = "destination-over"; og.filter = "brightness(0) blur(1px)";
-      og.drawImage(pc, 0, 0, F.one.width, F.one.height); og.restore();
-      const r = F.ref, rg = r.getContext("2d");
-      r.width = F.one.width; r.height = F.one.height;
-      rg.drawImage(F.one, 0, 0);
-    }
-    // where the person is in their moment: the hand rises before each butterfly, opens as it leaves, holds,
-    // and comes down slowly; the head follows the butterfly; the body sways; the coat is pulled to the hole
-    const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
-    function pose(t, u, flyX, now) {
-      let arm = u > 0.88 ? ease((u - 0.88) / 0.1) : u < 0.1 ? 1 : 1 - ease((u - 0.1) / 0.3);
-      let open = u < 0.12 ? 1 - ease(u / 0.12) * 0.4 : u > 0.97 ? ease((u - 0.97) / 0.03) : Math.max(0, 0.6 - ease((u - 0.12) / 0.15) * 0.6);
-      // a tap on the person plays the same gesture, quicker
-      const g = (now - A.wave) / 1000;
-      if (g >= 0 && g < 2.4) { const k = g < 0.35 ? ease(g / 0.35) : 1 - ease((g - 1.1) / 1.3); arm = Math.max(arm, k); open = Math.max(open, g < 0.6 ? ease(g / 0.35) : 1 - ease((g - 0.6) / 0.6)); }
-      const look = Math.max(-1, Math.min(1, (flyX - A.fx) / (A.R * 1.5)));
-      const pull = A.cx > A.fx ? 1 : -1;
-      return { arm, open, look, up: 1, lean: Math.sin(t * 0.37) * 1.3, hem: 0.5 + 0.5 * Math.sin(t * 0.9) + Math.sin(t * 2.3) * 0.15, rest: Math.sin(t * 0.37 + 1) * 1.2 };
-    }
-    // an echo: the person as they were a moment ago peels off toward the hole and thins out
-    function echo() {
-      const F = A.person, e = document.createElement("canvas");
-      e.className = "one echo"; e.width = F.one.width; e.height = F.one.height;
-      e.getContext("2d").drawImage(F.one, 0, 0);
-      e.style.cssText = F.one.style.cssText;
-      F.one.before(e);
-      const dx = A.cx - A.fx, dy = A.cy - A.feet, dl = Math.hypot(dx, dy) || 1, go = A.fh * 0.45;
-      e.animate([{ opacity: 0.5, transform: "none", filter: "blur(0)" },
-        { opacity: 0, transform: `translate(${(dx / dl * go).toFixed(1)}px, ${(dy / dl * go).toFixed(1)}px) scale(1.04, 1.12)`, filter: "blur(1.5px)" }],
-        { duration: 3600, easing: "cubic-bezier(.2,.6,.3,1)" }).onfinish = () => e.remove();
-    }
 
     // a butterfly of light, seen a little from the side: the near wings full, the far ones foreshortened,
     // each wing bright at the body and fading to its edge, dark veins through it, a lit rim, a glowing body
@@ -1105,18 +981,19 @@ const POEMS = [
       A.spin += dt * (0.25 + A.boost * 2.2); A.boost *= Math.exp(-dt * 0.9);
       waves(now);
       flies(now, dt);
-      // the butterfly: leaves the hand, falls toward the hole, slows, shrinks and fades at its edge; then the next
-      const T = 15, u = (t % T) / T, kk = 3.4, p = (1 - Math.exp(-kk * u)) / (1 - Math.exp(-kk)), q = 1 - p;
+      // the butterfly: the ground lets it go (a ripple runs out along the land and it rises out of the horizon,
+      // wings folded, opening as it lifts), then it falls toward the hole, slows, shrinks and fades at its edge
+      const T = 16, u = (t % T) / T, f = Math.max(0, (u - 0.14) / 0.86), kk = 3.4, p = (1 - Math.exp(-kk * f)) / (1 - Math.exp(-kk)), q = 1 - p;
+      const cyc = Math.floor(t / T);
+      if (cyc !== A.cyc) { A.cyc = cyc; A.waves.push({ x: A.bx, y: A.horizon + 6, t0: now, r0: 0, v: 260, bw: 14, amp: 0.9, life: 2.4, flat: 3, rings: 3, gap: 46, ground: true }); }
+      const rise = 1 - Math.pow(1 - Math.min(1, u / 0.1), 3), lift = (A.horizon - A.by) * (1 - rise);
       const X = q * q * A.bx + 2 * q * p * A.C[0] + p * p * A.E[0] + Math.sin(t * 1.3) * A.bs * 0.06 * q;
-      const Y = q * q * A.by + 2 * q * p * A.C[1] + p * p * A.E[1] + Math.cos(t * 1.7) * A.bs * 0.05 * q;
-      const s = 1 - 0.82 * p, o = Math.min(1, u / 0.05) * Math.min(1, (1 - p) / 0.25);
+      const Y = q * q * A.by + 2 * q * p * A.C[1] + p * p * A.E[1] + Math.cos(t * 1.7) * A.bs * 0.05 * q + lift;
+      const s = (1 - 0.82 * p) * (0.35 + 0.65 * rise), o = Math.min(1, u / 0.05) * Math.min(1, (1 - p) / 0.25);
       flap += dt * Math.PI * 2 * 2.6 * (1 - 0.95 * p);
-      // the person, a few times a second (glyphs move in steps, like a signal)
-      if (frame % 4 === 0) figure(A.person, pose(t, u, o > 0.05 ? X : A.cx, now));
-      if (t - A.lastEcho > 5.5 || (u < 0.01 && t - A.lastEcho > 1)) { A.lastEcho = t; echo(); }
       A.wrap.style.transform = `translate(${(X - A.bx).toFixed(1)}px, ${(Y - A.by).toFixed(1)}px) scale(${s.toFixed(3)})`;
       A.wrap.style.opacity = o.toFixed(3);
-      const sx = (0.28 + 0.72 * Math.abs(Math.cos(flap))).toFixed(3);
+      const sx = (0.12 + (0.16 + 0.72 * Math.abs(Math.cos(flap))) * rise).toFixed(3);
       for (const cv of A.wings) cv.style.transform = `scaleX(${sx})`;
       // its dust, fading behind it
       const tg = A.tg;
@@ -1142,8 +1019,8 @@ const POEMS = [
     // ---- taps (2026-12-07, my ask after siddhantvij.com: "on tap interactions"; our own ideas, not his).
     // Each answer starts where the finger lands and fits what was touched: the black hole bends a ring of
     // light through the sky and the far clock jumps seven years; the ground ripples like water; anywhere in
-    // the sky a butterfly leaves from the tap and falls toward the hole; the person lets one go from their
-    // hand; the far galaxy spins up and slows. A reticle locks on wherever you press. No sound.
+    // the sky a butterfly leaves from the tap and falls toward the hole;
+    // the far galaxy spins up and slows. A reticle locks on wherever you press. No sound.
     const YR = 31557600;
     // a ring that travels out from a point, lighting the glyph cells it passes; flat > 1 squashes it into
     // the ground's perspective. Cells it leaves go back to what they were.
@@ -1223,14 +1100,12 @@ const POEMS = [
       const k = parseFloat(getComputedStyle(L.sky).scale) || 1, x = A.cx + (px - A.cx) / k, y = A.cy + (py - A.cy) / k;
       const big = e.pointerType === "touch" ? 1.5 : 1;          // fingers get a bigger target
       const now = performance.now();
-      const onPerson = Math.abs(x - A.fx) < Math.max(A.fh * 0.4, 22) * big && y > A.feet - A.fh * 1.15 - 10 * big && y < A.feet + 8 * big;
       const lx = (x - A.gx) * Math.cos(-A.rot) - (y - A.gy) * Math.sin(-A.rot), ly = ((x - A.gx) * Math.sin(-A.rot) + (y - A.gy) * Math.cos(-A.rot)) / 0.42;
       const onGalaxy = Math.hypot(lx, ly) < A.gr * 1.1 * big;
       const onHole = Math.hypot(x - A.cx, y - A.cy) < A.R * 1.5 * big;
-      lock(px, py, onPerson || onGalaxy || onHole);
+      lock(px, py, onGalaxy || onHole);
       if (still) { if (onHole) A.extra += 7 * YR; return; }
-      if (onPerson) { A.wave = now; echo(); setTimeout(() => release(A.hand[0], A.hand[1], 0.85), 330); }
-      else if (onGalaxy) A.boost = 5;
+      if (onGalaxy) A.boost = 5;
       else if (onHole) {
         A.waves.push({ x: A.cx, y: A.cy, t0: now, r0: A.R * 1.05, v: 560, bw: 18, amp: 0.65, life: 2.4, flat: 1, rings: 2, gap: 70 });
         A.extra += 7 * YR;
@@ -1257,7 +1132,7 @@ const POEMS = [
       const now = Date.now(), gone = now - real; real = now;
       here += gone > 250 ? gone : gone * dil;
       const d = new Date(here), behind = now - here;
-      const why = dil < 0.6 ? " · slowing, near the hole" : behind >= 1000 ? ` · ${span(behind)} behind yours, lost near the hole` : "";
+      const why = dil < 0.6 ? " · slowing, near the hole" : behind >= 1000 ? ` · ${span(behind)} lost near the hole` : "";
       note.textContent = `time here ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(Math.floor(d.getSeconds()))}.${Math.floor(d.getMilliseconds() / 100)}${why}`;
       note.classList.toggle("slow", dil < 0.6);
     }
