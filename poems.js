@@ -703,23 +703,38 @@ const POEMS = [
       // the side of the disk turning toward us is brighter (left), the side turning away dimmer
       const beam = (x) => 1.25 - 0.55 * Math.max(-1, Math.min(1, (x - cx) / (R * 3)));
 
-      // the far city, folded up over the sky and hanging upside down
+      // the far city, folded up over the sky and hanging upside down. The fold curves: the blocks are tall and
+      // near at the sides and shrink away toward the middle, and they part round the black hole, so the sky
+      // reads as the inside of a bent world. Clean silhouettes (a dim body, lit sides, a bright roofline
+      // facing us, a few lit windows in rows), not noise.
       {
-        const band = phone ? H * 0.08 : H * 0.19;
-        // its streets: a grid seen from below, running away to its own horizon
-        g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 2.5;
-        for (let i = 1; i < 7; i++) { const y = band * Math.pow(i / 7, 1.8); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-        for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(cx + i * W * 0.025, band); g.lineTo(cx + i * W * 0.1, 0); g.stroke(); }
-        // its buildings hang down toward us, shorter where the hole's light is
-        for (let x = -10; x < W + 10;) {
-          const w = (phone ? 10 : 18) + rand() * (phone ? 22 : 44);
-          const near = Math.abs(x + w / 2 - cx) < R * 2 ? 0.45 : 1;
-          const h = band * (0.35 + rand() * 0.9) * near;
-          g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(x, 0, w - 3, h);
-          g.fillStyle = "rgba(255,255,255,.95)";
-          for (let wy = 5; wy < h - 4; wy += 7) for (let wx = x + 3; wx < x + w - 6; wx += 6) if (rand() > 0.55) g.fillRect(wx, wy, 2, 3);
-          x += w + rand() * 8;
+        const band = phone ? H * 0.09 : H * 0.22;
+        const half = Math.max(cx, W - cx), gap = R * (phone ? 1.7 : 2.05);
+        for (let x = -6; x < W + 6;) {
+          const w = (phone ? 12 : 22) + rand() * (phone ? 18 : 38);
+          const mid = x + w / 2, d = Math.abs(mid - cx);
+          if (d < gap) { x += w; continue; }
+          const e = Math.min(1, (d - gap) / (half - gap));           // 0 by the hole … 1 at the edge
+          const h = band * (0.3 + 0.9 * Math.pow(e, 1.1)) * (0.82 + rand() * 0.3);
+          const a = 0.5 + 0.5 * e;                                   // far blocks fade into the haze
+          const bw = w - (phone ? 3 : 5);
+          g.fillStyle = `rgba(255,255,255,${(0.2 * a).toFixed(3)})`; g.fillRect(x, 0, bw, h);
+          g.strokeStyle = `rgba(255,255,255,${(0.7 * a).toFixed(3)})`; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.moveTo(x + bw, 0); g.lineTo(x + bw, h); g.stroke();
+          g.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.lineWidth = 6;
+          g.beginPath(); g.moveTo(x, h); g.lineTo(x + bw, h); g.stroke();
+          // lit windows in tidy rows, only some
+          g.fillStyle = `rgba(255,255,255,${(0.95 * a).toFixed(3)})`;
+          for (let wy = h - 12; wy > 8; wy -= 12) {
+            if (rand() < 0.45) continue;
+            for (let wx = x + 5; wx < x + bw - 6; wx += 8) if (rand() > 0.5) g.fillRect(wx, wy, 3, 4);
+          }
+          // now and then an antenna, hanging down from a roof
+          if (rand() > 0.82) { g.lineWidth = 3; g.beginPath(); g.moveTo(x + bw * 0.6, h); g.lineTo(x + bw * 0.6, h + band * 0.18 * a); g.stroke(); }
+          x += w + (rand() > 0.8 ? rand() * 14 : 0);
         }
+        // the fold's edge: a soft glow where the far city meets the sky
+        glow(cx, 0, half * 1.1, band * 0.9, 0.05);
       }
 
       // the black hole. First the back of its disk, bent by gravity over the top and under the bottom
