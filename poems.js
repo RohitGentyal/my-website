@@ -1107,7 +1107,6 @@ const POEMS = [
       if (still) { if (onHole) A.extra += 7 * YR; return; }
       if (onGalaxy) A.boost = 5;
       else if (onHole) {
-        A.waves.push({ x: A.cx, y: A.cy, t0: now, r0: A.R * 1.05, v: 560, bw: 18, amp: 0.65, life: 2.4, flat: 1, rings: 2, gap: 70 });
         A.extra += 7 * YR;
         A.clock.parentNode.classList.add("jump");
         setTimeout(() => A.clock.parentNode.classList.remove("jump"), 900);
