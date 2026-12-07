@@ -105,7 +105,7 @@ body::after {
 .hud .dust { fill: var(--signal); }
 /* the butterfly: two glyph prints (blue wings, white body) on the land layer, with a soft blue glow */
 .gate .bfly { position: absolute; z-index: 2; filter: drop-shadow(0 0 6px rgba(120, 175, 255, .55)) drop-shadow(0 0 18px rgba(120, 175, 255, .3)); }
-.gate .one { z-index: 2; filter: drop-shadow(0 0 8px rgba(233, 230, 223, .35)); }
+.gate .one { z-index: 2; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000) drop-shadow(0 0 8px rgba(233, 230, 223, .3)); }
 /* the person on still water: a faint, shortened reflection; and the echoes time leaves of them */
 .gate .one-ref { z-index: 1; filter: none; opacity: .16; transform: scaleY(-.55); transform-origin: 50% 0; -webkit-mask-image: linear-gradient(to bottom, #000, transparent 75%); mask-image: linear-gradient(to bottom, #000, transparent 75%); }
 .gate .echo { z-index: 1; filter: none; pointer-events: none; }

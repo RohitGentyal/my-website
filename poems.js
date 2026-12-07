@@ -716,7 +716,7 @@ const POEMS = [
       const cx = phone ? W * 0.56 : W * 0.6, cy = phone ? H * 0.185 : H * 0.32;
       const R = phone ? W * 0.16 : H * 0.15;
       const horizon = phone ? H * 0.33 : H * 0.64;
-      const fx = phone ? W * 0.3 : W * 0.6, feet = phone ? H * 0.45 : H * 0.78, fh = phone ? 70 : 120;
+      const fx = phone ? W * 0.3 : W * 0.6, feet = phone ? H * 0.45 : H * 0.78, fh = phone ? 80 : 150;
 
       // stars
       {
@@ -762,37 +762,53 @@ const POEMS = [
         }
       }
 
-      // the black hole. First the back of its disk, bent by gravity over the top and under the bottom
-      for (let i = 0; i < 26000; i++) {
-        const th = rand() * TAU, top = Math.sin(th) < 0;
-        const r = R * (1.06 + Math.pow(rand(), 2.2) * (top ? 0.75 : 0.32));
-        const x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * (top ? 1.02 : 0.94);
-        const a = (top ? 0.42 : 0.26) * (1.35 - (r / R - 1.06)) * beam(x) * rand();
-        g.fillStyle = `rgba(255,255,255,${Math.max(0, a).toFixed(3)})`;
-        g.fillRect(x, y, 1.6, 1.6);
+      // the black hole, expanded after my reference (2026-12-07): a long tilted disk of streaming filaments,
+      // the side turning toward us (lower right) brighter, thin crisp rings of bent light hugging a clean
+      // round shadow; the land is in front, so nothing of it shows below the horizon
+      const TILT = phone ? 0.5 : 0.62, FLAT = 0.2, ct = Math.cos(TILT), st = Math.sin(TILT);
+      const onDisk = (rho, ph) => { const u = Math.cos(ph) * rho, v = Math.sin(ph) * rho * FLAT; return [cx + u * ct - v * st, cy + u * st + v * ct]; };
+      const strands = (front, count, r0, r1, bright) => {
+        for (let i = 0; i < count; i++) {
+          const rho = R * (r0 + Math.pow(rand(), 1.7) * (r1 - r0));
+          const ph0 = (front ? 0 : Math.PI) + rand() * Math.PI, len = (0.08 + rand() * 0.4) * (1.6 * R / rho + 0.3);
+          const near = Math.min(1, Math.pow(1.6 * R / rho, 1.3)), dop = 0.5 + 0.5 * Math.cos(ph0 + len / 2);
+          const a = Math.max(0.12, near) * (0.4 + 0.6 * dop) * (0.35 + rand() * 0.65) * bright;
+          g.strokeStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
+          g.lineWidth = 1.8 + rand() * 2.6 * Math.min(1.6, 1.6 * R / rho);
+          const wob = rand() * 9;
+          g.beginPath();
+          for (let k = 0; k <= 10; k++) {
+            const ph = ph0 + len * k / 10, [x, y] = onDisk(rho * (1 + Math.sin(k * 0.9 + wob) * 0.018), ph);
+            k ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+        }
+      };
+      g.save(); g.beginPath(); g.rect(0, 0, W, horizon); g.clip();
+      // the back of the disk, behind the hole
+      glow(cx, cy, R * 6.2, R * 6.2 * FLAT * 1.4, 0.2, TILT);
+      strands(false, phone ? 700 : 1300, 1.15, 6.4, 0.75);
+      // light from behind it, bent round: thin rings hugging the shadow, bright on the side turning to us
+      for (let k = 0; k < 16; k++) {
+        const r = R * (1.03 + k * 0.024 + rand() * 0.012), a0 = -1.95 + rand() * 0.5, a1 = 2.1 - rand() * 0.6;
+        g.strokeStyle = `rgba(255,255,255,${((0.85 - k * 0.04) * (0.6 + rand() * 0.4)).toFixed(3)})`; g.lineWidth = 2 + rand() * 1.6;
+        g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
+        g.strokeStyle = `rgba(255,255,255,${(0.3 - k * 0.015).toFixed(3)})`;
+        g.beginPath(); g.arc(cx, cy, r, a1 + 0.2, a0 + TAU - 0.2); g.stroke();
       }
-      glow(cx, cy - R * 0.3, R * 1.9, R * 1.3, 0.13);
+      glow(...onDisk(R * 1.5, Math.PI + 0.35), R * 0.9, R * 0.45, 0.22, TILT);
       // the shadow itself: nothing, perfectly round
       g.globalCompositeOperation = "source-over";
       g.fillStyle = "#000"; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
       g.globalCompositeOperation = "lighter";
       // the photon ring: light that went all the way round
-      g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = Math.max(2, R * 0.03);
-      g.beginPath(); g.arc(cx, cy, R * 1.015, 0, TAU); g.stroke();
-      // then the front of the disk: a thin bright band across the dark, brightest close in
-      const tilt = 0.085;
-      for (let i = 0; i < 30000; i++) {
-        const ph = rand() * TAU, rho = R * (1.25 + Math.pow(rand(), 1.6) * 2.4);
-        const x = cx + Math.cos(ph) * rho, y = cy + Math.sin(ph) * rho * tilt;
-        // the part of the ring behind the hole is hidden by it
-        if (Math.sin(ph) < 0 && Math.abs(x - cx) < R) continue;
-        const a = Math.min(1, Math.pow(R * 1.25 / rho, 1.6)) * 0.55 * beam(x) * (0.4 + rand() * 0.6);
-        g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-        g.fillRect(x, y, 1.8, 1.4);
-      }
-      g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = Math.max(1.5, R * 0.022);
-      g.beginPath(); g.ellipse(cx, cy, R * 1.45, R * 1.45 * tilt, 0, 0, Math.PI); g.stroke();
-
+      g.strokeStyle = "rgba(255,255,255,1)"; g.lineWidth = Math.max(5, R * 0.05);
+      g.beginPath(); g.arc(cx, cy, R * 1.03, 0, TAU); g.stroke();
+      // the front of the disk, across the hole, and its hottest knot just outside it on the bright side
+      strands(true, phone ? 900 : 1700, 1.15, 6.4, 1);
+      strands(true, phone ? 160 : 320, 1.2, 2.3, 1.2);
+      glow(...onDisk(R * 1.7, 0.55), R * 1.1, R * 0.5, 0.28, TILT);
+      g.restore();
       // the land: a grid running to the horizon, faint where it is far
       {
         for (let i = 1; i <= 12; i++) {
@@ -825,14 +841,20 @@ const POEMS = [
       const G = sky.grid, disk = [], rest = [], gal = [];
       const gc = Math.cos(-rot), gs = Math.sin(-rot);
       for (let r = 0; r < G.rows; r++) for (let k = 0; k < G.cols; k++) {
-        const l = G.L[r * G.cols + k];
-        if (l < 0) continue;
+        let l = G.L[r * G.cols + k];
         const x = (k + 0.5) * G.cw, y = (r + 0.5) * G.ch, d = Math.hypot(x - cx, y - cy) / R;
+        // the photon ring is too fine to survive the glyphs, so it is printed outright: one clean ring of
+        // cells round the shadow, the sharpest thing on the page
+        const rv = -(x - cx) * st + (y - cy) * ct;
+        // (not where the front of the disk crosses in front of it)
+        if (Math.abs(d - 1.035) * R < G.ch * 0.6 && y < horizon && (rv < 0 || rv > R * 0.42)) { l = 1; G.L[r * G.cols + k] = 1; SIGNAL.cell(sky, k, r, 1); continue; }
+        if (l < 0) continue;
         // the far galaxy's cells: its arms can turn
         const lx = (x - gx) * gc - (y - gy) * gs, ly = ((x - gx) * gs + (y - gy) * gc) / 0.42, dg = Math.hypot(lx, ly) / gr;
         if (dg < 1.15) { gal.push([k, r, l, Math.atan2(ly, lx), dg]); continue; }
-        if (Math.abs(y - cy) < R * 0.3 && Math.abs(x - cx) < R * 3.9) disk.push([k, r, l, (x - cx) / R * 2.4]);
-        else if (d > 0.98 && d < 1.95) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3]);
+        const du = (x - cx) * ct + (y - cy) * st, dv = -(x - cx) * st + (y - cy) * ct;
+        if (d > 0.98 && d < 1.45) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3]);
+        else if (Math.abs(du) < R * 6.6 && Math.abs(dv) < Math.max(R * 0.3, Math.abs(du) * FLAT * 1.15)) disk.push([k, r, l, du / R * 1.6]);
         else rest.push([k, r, l, Math.max(0, Math.min(1, (d - 1.4) / 4))]);
       }
       const trail = document.createElement("canvas");
@@ -916,30 +938,69 @@ const POEMS = [
     // arm 0 at the side … 1 raised; open spreads the fingers; look turns the head (−1 left … 1 right),
     // up tips it back; lean sways the body over planted feet; hem is the coat's flutter
     function figure(F, q) {
+      // an astronaut, seen from behind: a big helmet catching the hole's light on its edge, a life-support
+      // pack, a soft suit with ringed joints, boots, a glove; a loose tether drifts from the pack toward the
+      // hole (q.hem is its pull). Mid tones inside, a bright rim, dark seams, so the glyphs have something to
+      // read; feet stay planted, the body sways (q.lean)
       const { n, pc, pg, s } = F, ox = n / 2, oy = n - 4;
       const U = (x, y) => [ox + (x + q.lean * (1 - y / 100)) * s, oy - (100 - y) * s];
       const mix = (a, b, k) => a + (b - a) * k;
-      pg.fillStyle = "#000"; pg.fillRect(0, 0, n, n);
-      pg.fillStyle = "#fff"; pg.strokeStyle = "#fff"; pg.lineCap = "round"; pg.lineJoin = "round";
-      pg.beginPath(); pg.arc(...U(q.look * 2.2, 9 - q.up * 1.2), 7 * s, 0, Math.PI * 2); pg.fill();
-      pg.beginPath(); pg.moveTo(...U(-11, 18)); pg.lineTo(...U(11, 18)); pg.lineTo(...U(13 + q.hem * 3.5, 62)); pg.lineTo(...U(-13 + q.hem * 2.5, 62)); pg.closePath(); pg.fill();
-      pg.lineWidth = 8 * s;
-      pg.beginPath(); pg.moveTo(...U(-4, 55)); pg.lineTo(...U(-5, 99)); pg.stroke();
-      pg.beginPath(); pg.moveTo(...U(4, 55)); pg.lineTo(...U(5, 99)); pg.stroke();
-      pg.lineWidth = 6 * s;
-      pg.beginPath(); pg.moveTo(...U(-10, 22)); pg.lineTo(...U(-14 - q.rest, 54)); pg.stroke();
-      const a = q.arm, el = [mix(14, 18, a), mix(40, 6, a)], hd = [mix(15, 26, a), mix(56, -8, a)];
-      pg.beginPath(); pg.moveTo(...U(10, 22)); pg.lineTo(...U(...el)); pg.lineTo(...U(...hd)); pg.stroke();
+      const side = A && A.cx < A.fx ? -1 : 1;
+      pg.clearRect(0, 0, n, n);
+      pg.lineCap = "round"; pg.lineJoin = "round";
+      const W8 = (a) => `rgba(255,255,255,${a})`;
+      // the tether: from the pack, a slack curve drifting toward the hole
+      pg.strokeStyle = W8(0.55); pg.lineWidth = 1.6 * s * 1.4;
+      pg.beginPath(); pg.moveTo(...U(side * 9, 46));
+      pg.bezierCurveTo(...U(side * (20 + q.hem * 4), 62), ...U(side * (30 + q.hem * 6), 30 + q.hem * 6), ...U(side * (40 + q.hem * 8), 40 - q.hem * 4)); pg.stroke();
+      // legs and boots
+      pg.strokeStyle = W8(0.8); pg.lineWidth = 11 * s;
+      pg.beginPath(); pg.moveTo(...U(-6, 60)); pg.lineTo(...U(-7, 90)); pg.stroke();
+      pg.beginPath(); pg.moveTo(...U(6, 60)); pg.lineTo(...U(7, 90)); pg.stroke();
+      pg.fillStyle = W8(0.95);
+      pg.beginPath(); pg.moveTo(...U(-14, 99)); pg.lineTo(...U(-1, 99)); pg.lineTo(...U(-2, 90)); pg.lineTo(...U(-12, 90)); pg.closePath(); pg.fill();
+      pg.beginPath(); pg.moveTo(...U(14, 99)); pg.lineTo(...U(1, 99)); pg.lineTo(...U(2, 90)); pg.lineTo(...U(12, 90)); pg.closePath(); pg.fill();
+      // the suit
+      pg.fillStyle = W8(0.78);
+      pg.beginPath(); pg.moveTo(...U(-15, 24)); pg.lineTo(...U(15, 24)); pg.lineTo(...U(14, 64)); pg.lineTo(...U(-14, 64)); pg.closePath(); pg.fill();
+      // arms: one at rest, one rising to let go
+      pg.strokeStyle = W8(0.8); pg.lineWidth = 8.5 * s;
+      pg.beginPath(); pg.moveTo(...U(-13, 27)); pg.lineTo(...U(-17 - q.rest, 44)); pg.lineTo(...U(-16 - q.rest, 58)); pg.stroke();
+      const a = q.arm, el = [mix(17, 20, a), mix(44, 8, a)], hd = [mix(16, 26, a), mix(60, -8, a)];
+      pg.beginPath(); pg.moveTo(...U(13, 27)); pg.lineTo(...U(...el)); pg.lineTo(...U(...hd)); pg.stroke();
+      pg.fillStyle = W8(1); pg.beginPath(); pg.arc(...U(...hd), 4.6 * s, 0, Math.PI * 2); pg.fill();
       if (q.open > 0.05) {
-        // the hand opens: three short fingers fan out from it
-        pg.lineWidth = 3 * s;
+        pg.strokeStyle = W8(1); pg.lineWidth = 2.6 * s;
         for (let i = -1; i <= 1; i++) {
           const ang = -Math.PI / 2 + 0.35 + i * 0.55 * q.open;
-          pg.beginPath(); pg.moveTo(...U(...hd)); pg.lineTo(...U(hd[0] + Math.cos(ang) * 7 * q.open, hd[1] + Math.sin(ang) * 7 * q.open)); pg.stroke();
+          pg.beginPath(); pg.moveTo(...U(...hd)); pg.lineTo(...U(hd[0] + Math.cos(ang) * 8 * q.open, hd[1] + Math.sin(ang) * 8 * q.open)); pg.stroke();
         }
       }
-      const o = { w: n, h: n, cell: 3, gamma: 1, gain: 1, floor: 0.2, fray: 0.15, shift: 0, block: 0.9, seed: 33 };
+      // the life-support pack, with its seams
+      pg.fillStyle = W8(0.62);
+      pg.beginPath(); pg.moveTo(...U(-12, 26)); pg.lineTo(...U(12, 26)); pg.lineTo(...U(12, 52)); pg.lineTo(...U(-12, 52)); pg.closePath(); pg.fill();
+      pg.strokeStyle = "#000"; pg.lineWidth = 1.4 * s * 1.6;
+      [[-12, 36, 12, 36], [-12, 44, 12, 44], [0, 26, 0, 36]].forEach(([x0, y0, x1, y1]) => { pg.beginPath(); pg.moveTo(...U(x0, y0)); pg.lineTo(...U(x1, y1)); pg.stroke(); });
+      // ringed joints at the knees and the waist
+      [[-7, 76, 7], [7, 76, 7], [0, 62, 14]].forEach(([x, y, w]) => { pg.beginPath(); pg.moveTo(...U(x - w * 0.8, y)); pg.lineTo(...U(x + w * 0.8, y)); pg.stroke(); });
+      // the helmet, tipped back to look up, its edge lit by the hole on that side
+      const [hx, hy] = U(q.look * 2.4, 11 - q.up * 1.4), hr = 13.5 * s;
+      pg.fillStyle = "#000"; pg.beginPath(); pg.arc(hx, hy, hr + 3 * s, 0, Math.PI * 2); pg.fill();
+      pg.fillStyle = W8(0.72); pg.beginPath(); pg.arc(hx, hy, hr, 0, Math.PI * 2); pg.fill();
+      pg.strokeStyle = W8(1); pg.lineWidth = 2.4 * s * 1.3;
+      pg.beginPath(); pg.arc(hx, hy, hr, side > 0 ? -1.9 : Math.PI - 0.6, side > 0 ? 0.6 : Math.PI + 1.9); pg.stroke();
+      pg.strokeStyle = "#000"; pg.lineWidth = 1.6 * s * 1.5;
+      pg.beginPath(); pg.moveTo(...U(-10, 23)); pg.lineTo(...U(10, 23)); pg.stroke();
+      // a small antenna off the pack, with a light at its tip
+      pg.strokeStyle = W8(0.7); pg.lineWidth = 1.2 * s * 1.5;
+      pg.beginPath(); pg.moveTo(...U(-side * 9, 26)); pg.lineTo(...U(-side * 12, 12)); pg.stroke();
+      pg.fillStyle = W8(1); pg.beginPath(); pg.arc(...U(-side * 12, 12), 1.8 * s, 0, Math.PI * 2); pg.fill();
+      const o = { w: n, h: n, cell: 3, gamma: 1, gain: 1.05, floor: 0.18, fray: 0.12, shift: 0, block: 0.93, seed: 33 };
       SIGNAL.ascii(pc, { ...o, into: F.one });
+      // a solid dark body behind the glyphs, so the horizon and the sky never show through the figure
+      const og = F.one.getContext("2d");
+      og.save(); og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = "destination-over"; og.filter = "brightness(0) blur(1px)";
+      og.drawImage(pc, 0, 0, F.one.width, F.one.height); og.restore();
       const r = F.ref, rg = r.getContext("2d");
       r.width = F.one.width; r.height = F.one.height;
       rg.drawImage(F.one, 0, 0);
@@ -955,7 +1016,7 @@ const POEMS = [
       if (g >= 0 && g < 2.4) { const k = g < 0.35 ? ease(g / 0.35) : 1 - ease((g - 1.1) / 1.3); arm = Math.max(arm, k); open = Math.max(open, g < 0.6 ? ease(g / 0.35) : 1 - ease((g - 0.6) / 0.6)); }
       const look = Math.max(-1, Math.min(1, (flyX - A.fx) / (A.R * 1.5)));
       const pull = A.cx > A.fx ? 1 : -1;
-      return { arm, open, look, up: 1, lean: Math.sin(t * 0.37) * 1.3, hem: pull * (0.5 + 0.5 * Math.sin(t * 2.1)) + Math.sin(t * 5.3) * 0.25, rest: Math.sin(t * 0.37 + 1) * 1.2 };
+      return { arm, open, look, up: 1, lean: Math.sin(t * 0.37) * 1.3, hem: 0.5 + 0.5 * Math.sin(t * 0.9) + Math.sin(t * 2.3) * 0.15, rest: Math.sin(t * 0.37 + 1) * 1.2 };
     }
     // an echo: the person as they were a moment ago peels off toward the hole and thins out
     function echo() {
@@ -1183,7 +1244,7 @@ const POEMS = [
     // tenth of a second, dilated by where you point. Near the black hole it slows and all but stops at its
     // edge; away from it it runs true again, but stays behind the world by however long you lingered.
     const note = document.querySelector(".p-note");
-    let here = Date.now(), dil = 1, aim = 1, ptr = null;
+    let here = Date.now(), real = Date.now(), dil = 1, aim = 1, ptr = null;
     hero.addEventListener("pointermove", (e) => { const r = hero.getBoundingClientRect(); ptr = [e.clientX - r.left, e.clientY - r.top]; });
     hero.addEventListener("pointerdown", (e) => { const r = hero.getBoundingClientRect(); ptr = [e.clientX - r.left, e.clientY - r.top]; });
     hero.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") ptr = null; });
@@ -1192,10 +1253,13 @@ const POEMS = [
       if (!note || !A) return;
       aim = ptr ? Math.max(0.015, Math.min(1, (Math.hypot(ptr[0] - A.cx, ptr[1] - A.cy) / A.R - 1.05) / 3)) : 1;
       dil += (aim - dil) * Math.min(1, dt * 2.5);
-      here += dt * 1000 * dil;
-      const d = new Date(here), behind = Date.now() - here;
-      note.textContent = `time here ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(Math.floor(d.getSeconds()))}.${Math.floor(d.getMilliseconds() / 100)}` + (behind >= 1000 ? ` · ${span(behind)} behind` : "");
-      note.classList.toggle("slow", dil < 0.5);
+      // time passes here at the dilated rate only while you are here; away (scrolled off, tab hidden) it runs true
+      const now = Date.now(), gone = now - real; real = now;
+      here += gone > 250 ? gone : gone * dil;
+      const d = new Date(here), behind = now - here;
+      const why = dil < 0.6 ? " · slowing, near the hole" : behind >= 1000 ? ` · ${span(behind)} behind yours, lost near the hole` : "";
+      note.textContent = `time here ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(Math.floor(d.getSeconds()))}.${Math.floor(d.getMilliseconds() / 100)}${why}`;
+      note.classList.toggle("slow", dil < 0.6);
     }
 
     const run = (on) => { cancelAnimationFrame(raf); raf = 0; last = 0; if (on && !still) raf = requestAnimationFrame(tick); };
