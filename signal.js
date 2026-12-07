@@ -73,7 +73,8 @@
       return lum[r * cols + c];
     };
 
-    const out = document.createElement("canvas");
+    // o.into: draw into an existing canvas (a figure redrawn every few frames), else a new one
+    const out = o.into || document.createElement("canvas");
     out.width = Math.round(o.w * dpr); out.height = Math.round(o.h * dpr);
     const g = out.getContext("2d");
     g.scale(dpr, dpr);

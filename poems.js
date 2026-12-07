@@ -839,25 +839,20 @@ const POEMS = [
       trail.className = "trail";
       L.sky.appendChild(trail);
 
-      // the one person, small, standing on the ground, back to us, one hand raised to what is leaving
+      // the one person, small, standing on the ground, back to us. They are alive (see pose() below): they
+      // lift a hand and let each butterfly go, watch it fall, sway, their coat pulled toward the hole; time
+      // leaves echoes of them behind; they stand on the grid as on still water, with a faint reflection
       const hand = [fx + fh * 0.26, feet - fh * 1.08];
+      let person;
       {
         const n = Math.round(fh * 1.5), [pc, pg] = src(n, n);
-        const s = fh / 100, ox = n / 2, oy = n - 4;
-        const P = (x, y) => [ox + x * s, oy - (100 - y) * s];
-        pg.fillStyle = "#fff"; pg.strokeStyle = "#fff"; pg.lineCap = "round";
-        pg.beginPath(); pg.arc(...P(0, 9), 7 * s, 0, TAU); pg.fill();
-        pg.beginPath(); pg.moveTo(...P(-11, 18)); pg.lineTo(...P(11, 18)); pg.lineTo(...P(13, 62)); pg.lineTo(...P(-13, 62)); pg.closePath(); pg.fill();
-        pg.lineWidth = 8 * s;
-        pg.beginPath(); pg.moveTo(...P(-4, 55)); pg.lineTo(...P(-5, 99)); pg.stroke();
-        pg.beginPath(); pg.moveTo(...P(4, 55)); pg.lineTo(...P(5, 99)); pg.stroke();
-        pg.lineWidth = 6 * s;
-        pg.beginPath(); pg.moveTo(...P(-10, 22)); pg.lineTo(...P(-14, 54)); pg.stroke();
-        pg.beginPath(); pg.moveTo(...P(10, 22)); pg.lineTo(...P(18, 6)); pg.lineTo(...P(26, -8)); pg.stroke();
-        const one = SIGNAL.ascii(pc, { w: n, h: n, cell: 3, gamma: 1, gain: 1, floor: 0.2, fray: 0.15, shift: 0, block: 0.9, seed: 33 });
-        one.classList.add("one");
+        const one = document.createElement("canvas"), ref = document.createElement("canvas");
+        one.className = "one"; ref.className = "one one-ref";
         Object.assign(one.style, { left: `${48 + fx - n / 2}px`, top: `${feet - n + 4}px`, width: `${n}px`, height: `${n}px` });
-        L.sky.appendChild(one);
+        Object.assign(ref.style, { left: `${48 + fx - n / 2}px`, top: `${feet + 2}px`, width: `${n}px`, height: `${n}px` });
+        L.sky.append(ref, one);
+        person = { n, pc, pg, s: fh / 100, one, ref };
+        figure(person, { arm: 1, open: 0, look: 0.3, up: 1, lean: 0, hem: 0, rest: 0 });
       }
 
       // the butterfly of light, just leaving the raised hand: blue wings, a white body
@@ -914,7 +909,65 @@ const POEMS = [
       Object.assign(trail.style, { top: "0px", width: `${trail.width}px`, height: `${trail.height}px` });
       A = { sky, disk, rest, trail, tg: trail.getContext("2d"), wrap: L.sky.querySelector(".bfly"), wings: [...L.sky.querySelectorAll(".bfly canvas")],
         bx, by, bs, C, E, cx, cy, tx0, ty0, clock: hud.querySelector(".clock text"), track: hud.querySelector(".track"), t0: performance.now(),
-        R, W, H, horizon, fx, feet, fh, hand, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
+        R, W, H, horizon, fx, feet, fh, hand, person, lastEcho: 0, wave: -1e9, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
+    }
+
+    // the person, drawn as a pose (all in units of a 100-tall figure, feet at 99) and printed as glyphs.
+    // arm 0 at the side … 1 raised; open spreads the fingers; look turns the head (−1 left … 1 right),
+    // up tips it back; lean sways the body over planted feet; hem is the coat's flutter
+    function figure(F, q) {
+      const { n, pc, pg, s } = F, ox = n / 2, oy = n - 4;
+      const U = (x, y) => [ox + (x + q.lean * (1 - y / 100)) * s, oy - (100 - y) * s];
+      const mix = (a, b, k) => a + (b - a) * k;
+      pg.fillStyle = "#000"; pg.fillRect(0, 0, n, n);
+      pg.fillStyle = "#fff"; pg.strokeStyle = "#fff"; pg.lineCap = "round"; pg.lineJoin = "round";
+      pg.beginPath(); pg.arc(...U(q.look * 2.2, 9 - q.up * 1.2), 7 * s, 0, Math.PI * 2); pg.fill();
+      pg.beginPath(); pg.moveTo(...U(-11, 18)); pg.lineTo(...U(11, 18)); pg.lineTo(...U(13 + q.hem * 3.5, 62)); pg.lineTo(...U(-13 + q.hem * 2.5, 62)); pg.closePath(); pg.fill();
+      pg.lineWidth = 8 * s;
+      pg.beginPath(); pg.moveTo(...U(-4, 55)); pg.lineTo(...U(-5, 99)); pg.stroke();
+      pg.beginPath(); pg.moveTo(...U(4, 55)); pg.lineTo(...U(5, 99)); pg.stroke();
+      pg.lineWidth = 6 * s;
+      pg.beginPath(); pg.moveTo(...U(-10, 22)); pg.lineTo(...U(-14 - q.rest, 54)); pg.stroke();
+      const a = q.arm, el = [mix(14, 18, a), mix(40, 6, a)], hd = [mix(15, 26, a), mix(56, -8, a)];
+      pg.beginPath(); pg.moveTo(...U(10, 22)); pg.lineTo(...U(...el)); pg.lineTo(...U(...hd)); pg.stroke();
+      if (q.open > 0.05) {
+        // the hand opens: three short fingers fan out from it
+        pg.lineWidth = 3 * s;
+        for (let i = -1; i <= 1; i++) {
+          const ang = -Math.PI / 2 + 0.35 + i * 0.55 * q.open;
+          pg.beginPath(); pg.moveTo(...U(...hd)); pg.lineTo(...U(hd[0] + Math.cos(ang) * 7 * q.open, hd[1] + Math.sin(ang) * 7 * q.open)); pg.stroke();
+        }
+      }
+      const o = { w: n, h: n, cell: 3, gamma: 1, gain: 1, floor: 0.2, fray: 0.15, shift: 0, block: 0.9, seed: 33 };
+      SIGNAL.ascii(pc, { ...o, into: F.one });
+      const r = F.ref, rg = r.getContext("2d");
+      r.width = F.one.width; r.height = F.one.height;
+      rg.drawImage(F.one, 0, 0);
+    }
+    // where the person is in their moment: the hand rises before each butterfly, opens as it leaves, holds,
+    // and comes down slowly; the head follows the butterfly; the body sways; the coat is pulled to the hole
+    const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+    function pose(t, u, flyX, now) {
+      let arm = u > 0.88 ? ease((u - 0.88) / 0.1) : u < 0.1 ? 1 : 1 - ease((u - 0.1) / 0.3);
+      let open = u < 0.12 ? 1 - ease(u / 0.12) * 0.4 : u > 0.97 ? ease((u - 0.97) / 0.03) : Math.max(0, 0.6 - ease((u - 0.12) / 0.15) * 0.6);
+      // a tap on the person plays the same gesture, quicker
+      const g = (now - A.wave) / 1000;
+      if (g >= 0 && g < 2.4) { const k = g < 0.35 ? ease(g / 0.35) : 1 - ease((g - 1.1) / 1.3); arm = Math.max(arm, k); open = Math.max(open, g < 0.6 ? ease(g / 0.35) : 1 - ease((g - 0.6) / 0.6)); }
+      const look = Math.max(-1, Math.min(1, (flyX - A.fx) / (A.R * 1.5)));
+      const pull = A.cx > A.fx ? 1 : -1;
+      return { arm, open, look, up: 1, lean: Math.sin(t * 0.37) * 1.3, hem: pull * (0.5 + 0.5 * Math.sin(t * 2.1)) + Math.sin(t * 5.3) * 0.25, rest: Math.sin(t * 0.37 + 1) * 1.2 };
+    }
+    // an echo: the person as they were a moment ago peels off toward the hole and thins out
+    function echo() {
+      const F = A.person, e = document.createElement("canvas");
+      e.className = "one echo"; e.width = F.one.width; e.height = F.one.height;
+      e.getContext("2d").drawImage(F.one, 0, 0);
+      e.style.cssText = F.one.style.cssText;
+      F.one.before(e);
+      const dx = A.cx - A.fx, dy = A.cy - A.feet, dl = Math.hypot(dx, dy) || 1, go = A.fh * 0.45;
+      e.animate([{ opacity: 0.5, transform: "none", filter: "blur(0)" },
+        { opacity: 0, transform: `translate(${(dx / dl * go).toFixed(1)}px, ${(dy / dl * go).toFixed(1)}px) scale(1.04, 1.12)`, filter: "blur(1.5px)" }],
+        { duration: 3600, easing: "cubic-bezier(.2,.6,.3,1)" }).onfinish = () => e.remove();
     }
 
     // a butterfly of light, seen a little from the side: the near wings full, the far ones foreshortened,
@@ -987,6 +1040,7 @@ const POEMS = [
           if (Math.random() < w) SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.8 + Math.random() * 0.35)), Math.random() < 0.5 ? -1 : 1);
         }
       }
+      clock(dt);
       A.spin += dt * (0.25 + A.boost * 2.2); A.boost *= Math.exp(-dt * 0.9);
       waves(now);
       flies(now, dt);
@@ -996,6 +1050,9 @@ const POEMS = [
       const Y = q * q * A.by + 2 * q * p * A.C[1] + p * p * A.E[1] + Math.cos(t * 1.7) * A.bs * 0.05 * q;
       const s = 1 - 0.82 * p, o = Math.min(1, u / 0.05) * Math.min(1, (1 - p) / 0.25);
       flap += dt * Math.PI * 2 * 2.6 * (1 - 0.95 * p);
+      // the person, a few times a second (glyphs move in steps, like a signal)
+      if (frame % 4 === 0) figure(A.person, pose(t, u, o > 0.05 ? X : A.cx, now));
+      if (t - A.lastEcho > 5.5 || (u < 0.01 && t - A.lastEcho > 1)) { A.lastEcho = t; echo(); }
       A.wrap.style.transform = `translate(${(X - A.bx).toFixed(1)}px, ${(Y - A.by).toFixed(1)}px) scale(${s.toFixed(3)})`;
       A.wrap.style.opacity = o.toFixed(3);
       const sx = (0.28 + 0.72 * Math.abs(Math.cos(flap))).toFixed(3);
@@ -1111,7 +1168,7 @@ const POEMS = [
       const onHole = Math.hypot(x - A.cx, y - A.cy) < A.R * 1.5 * big;
       lock(px, py, onPerson || onGalaxy || onHole);
       if (still) { if (onHole) A.extra += 7 * YR; return; }
-      if (onPerson) release(A.hand[0], A.hand[1], 0.85);
+      if (onPerson) { A.wave = now; echo(); setTimeout(() => release(A.hand[0], A.hand[1], 0.85), 330); }
       else if (onGalaxy) A.boost = 5;
       else if (onHole) {
         A.waves.push({ x: A.cx, y: A.cy, t0: now, r0: A.R * 1.05, v: 560, bw: 18, amp: 0.65, life: 2.4, flat: 1, rings: 2, gap: 70 });
@@ -1121,6 +1178,25 @@ const POEMS = [
       } else if (y > A.horizon) A.waves.push({ x, y, t0: now, r0: 0, v: 300, bw: 16, amp: 0.95, life: 2.2, flat: 3, rings: 3, gap: 50, ground: true });
       else release(x, y, 0.6);
     });
+
+    // ---- time here (top right; my ask: "something very unique and intelligent"): your own clock, to the
+    // tenth of a second, dilated by where you point. Near the black hole it slows and all but stops at its
+    // edge; away from it it runs true again, but stays behind the world by however long you lingered.
+    const note = document.querySelector(".p-note");
+    let here = Date.now(), dil = 1, aim = 1, ptr = null;
+    hero.addEventListener("pointermove", (e) => { const r = hero.getBoundingClientRect(); ptr = [e.clientX - r.left, e.clientY - r.top]; });
+    hero.addEventListener("pointerdown", (e) => { const r = hero.getBoundingClientRect(); ptr = [e.clientX - r.left, e.clientY - r.top]; });
+    hero.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") ptr = null; });
+    const span = (ms) => { const sec = Math.floor(ms / 1000); return sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m ${pad(sec % 60)}s` : `${Math.floor(sec / 3600)}h ${pad(Math.floor(sec / 60) % 60)}m`; };
+    function clock(dt) {
+      if (!note || !A) return;
+      aim = ptr ? Math.max(0.015, Math.min(1, (Math.hypot(ptr[0] - A.cx, ptr[1] - A.cy) / A.R - 1.05) / 3)) : 1;
+      dil += (aim - dil) * Math.min(1, dt * 2.5);
+      here += dt * 1000 * dil;
+      const d = new Date(here), behind = Date.now() - here;
+      note.textContent = `time here ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(Math.floor(d.getSeconds()))}.${Math.floor(d.getMilliseconds() / 100)}` + (behind >= 1000 ? ` · ${span(behind)} behind` : "");
+      note.classList.toggle("slow", dil < 0.5);
+    }
 
     const run = (on) => { cancelAnimationFrame(raf); raf = 0; last = 0; if (on && !still) raf = requestAnimationFrame(tick); };
     new IntersectionObserver(([e]) => run(e.isIntersecting)).observe(hero);
