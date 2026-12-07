@@ -174,28 +174,23 @@ body::after {
 .gate .bfly { will-change: transform, opacity; }
 .gate .bfly canvas { will-change: transform; }
 .hud .track rect, .hud .track circle { transition: none; }
-/* the entry (poems.js, enter()): an instrument line decodes where the hole will be, then the world arrives
-   from the edges inward, slowing as it nears the hole, its front a band of glyph static drawn on the canvas.
-   The gate is masked to everything outside the front (--r). The camera then pushes in, very slowly */
-.entry { display: none; }
+/* the open (2026-12-07, my ask: "something sleek and smooth"): the scene is drawn into place by the hole's
+   gravity, everything starts a little too big and soft round the hole and settles into focus as if pulled in,
+   the far stars first; then the words rise in. After that the camera pushes in, very slowly */
 @media (prefers-reduced-motion: no-preference) {
-  .gate:not(.is-open) .poster h1, .gate:not(.is-open) .line, .gate:not(.is-open) .door, .gate:not(.is-open) .arrival { opacity: 0; }
-  .entry { display: block; position: fixed; inset: 0; z-index: 80; pointer-events: none; transition: opacity .6s ease; }
-  .entry.gone { opacity: 0; }
-  .entry canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .entry p { position: absolute; left: var(--hx, 60%); top: var(--hy, 32%); translate: -50% -50%; margin: 0; font: 400 11px/1.6 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--bone); white-space: nowrap; transition: opacity .5s ease; }
-  .entry p.out { opacity: 0; }
-  .gate.is-entering { -webkit-mask-image: radial-gradient(circle at var(--hx, 60%) var(--hy, 32%), transparent var(--r, 300vmax), #000 calc(var(--r, 300vmax) + 1px)); mask-image: radial-gradient(circle at var(--hx, 60%) var(--hy, 32%), transparent var(--r, 300vmax), #000 calc(var(--r, 300vmax) + 1px)); }
-  .p-top { transition: opacity 1s ease .3s; }
-  body.is-entering .p-top { opacity: 0; transition: none; }
-  .gate.is-ready .gl { transform-origin: var(--o, 60% 35%); animation: push 46s ease-in-out 4s infinite alternate; }
-  @keyframes push { to { scale: 1.045; } }
-  .poster h1, .line, .door { transition: opacity 1.2s ease, translate 1.6s cubic-bezier(.22, 1, .36, 1), filter 1.4s ease; }
-  .gate:not(.is-open) .line, .gate:not(.is-open) .door { translate: 0 14px; filter: blur(8px); }
-  .gate.is-open .line { transition-delay: .35s; }
-  .gate.is-open .door { transition-delay: .7s; }
-  .gate.is-open .arrival { animation: arrive 1.2s ease 1s both; }
+  .gate .gl { transform-origin: var(--o, 60% 35%); scale: 1.12; filter: blur(12px); transition: opacity 2.2s cubic-bezier(.16, 1, .3, 1), scale 3s cubic-bezier(.16, 1, .3, 1), filter 2.4s cubic-bezier(.16, 1, .3, 1); }
+  .gate.is-ready .gl { scale: 1; filter: blur(0); }
+  .gate.is-ready [data-layer="stars"] { transition-delay: 0s; }
+  .gate.is-ready [data-layer="sky"] { transition-delay: .12s; }
+  .gate.is-ready .gl { animation: push 46s ease-in-out 3.4s infinite alternate; }
+  @keyframes push { from { scale: 1; } to { scale: 1.045; } }
+  .poster h1, .line, .door { opacity: 0; translate: 0 18px; transition: opacity 1.4s cubic-bezier(.16, 1, .3, 1), translate 1.8s cubic-bezier(.16, 1, .3, 1); }
+  .gate.is-ready .poster h1 { opacity: 1; translate: 0 0; transition-delay: 1.1s; }
+  .gate.is-ready .line { opacity: 1; translate: 0 0; transition-delay: 1.35s; }
+  .gate.is-ready .door { opacity: 1; translate: 0 0; transition-delay: 1.6s; }
+  .arrival { animation: arrive 1.4s ease 2s both; }
   @keyframes arrive { from { opacity: 0; } }
+  .p-top { animation: arrive 1.4s ease 1.8s both; }
 }
 
 /* the writings' header: a readout, a title dim with its last words bright, a quiet line */
