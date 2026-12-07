@@ -107,6 +107,18 @@ I asked for an honest review, then "fix the rest" (everything except the NU case
 - **Section labels** are in the hill's italic Instrument Serif (20px), tying the page to the hero. The hero's screen-reader description follows day / night (`showMode` in scene.js).
 - **Still open (needs me):** the NU case study, and any real outcomes/metrics to show. (CV PDF: done 2026-11-20, see Top-bar mark.)
 
+## Poems side rebuilt: ELSEWHERE as a signal (2026-12-07, my ask: "full replace it")
+
+**This replaces the Roman look completely.** Every Roman note above and below (the gate images, Cinzel, the seal, laurel sprigs and cursor, sky blue on warm paper, Roman numerals) is history.
+- **References (mine):** four images (a halftone hand, light curtains, a particle man on particle dunes, two reaching hands) and three Pinterest pins / two videos (Grid Displacement Effect: a tree breaking into displaced pixel blocks; "I TOLD U": a butterfly of light watched by tracking boxes with x / y readouts; "Human evolution": a tiny glowing figure pulled up by a beam from a galaxy). The pattern: one small living thing made of particles or glyphs, lit by something far bigger, in darkness, observed.
+- **Look:** near-black #050506, bone #e9e6df, one cold accent #9ec5ff used only for the watchers' marks, the link cursor and the title rule. Instrument Serif titles, Geist Mono readouts, EB Garamond for the poems (readability). Film grain over everything. Cursor: a thin crosshair (`assets/poems/cross.svg`), a target bracket over links (`cross-link.svg`).
+- **`signal.js`:** prints any picture as monospace glyphs (` .·:;-=+*x%#`), the brightest cells as solid pixel blocks (`block`), edges fray into stray dots (`fray`), a few rectangles slip sideways (grid displacement, `shift`), seeded; `levels` stretches dark paintings; `halftone()` makes the list thumbnails.
+- **Hero (`elsewhere()` in poems.js, all drawn in code, no images):** four layers with parallax (stars 0.55, galaxy + light column 0.38, dunes + figure 0.12, near dust -0.22 of the scroll; each leans toward the cursor): an edge-on galaxy pours a column of light down to one small figure on dunes of glyphs, its arm raised into the light; tracking boxes with x / y readouts on the galaxy's heart, the figure and the hand (accent), and a dashed path from the hand. Words at the bottom like my reference: "Elsewhere", the line (dim, "You’ve just crossed into mine." bright) on the left; the quiet note and a bone "Read the poems ↓" button on the right. Top bar: back link, a three-pixel mark, "signal · received". Rebuilt on width change.
+- **List:** "[ The poems ]", "Written in quiet hours" (first words dim), rows with a halftone thumbnail, title in Instrument Serif, first line in EB Garamond italic, "04 MIN" in mono, a "[ read ]" tag trailing the cursor.
+- **Reading page:** a readout ("a poem · 03 min"), the title, a short accent rule; lines in EB Garamond #dedad2; "+" between sections; the lamp line glows warm. The journey keeps its parallax, but each painting is now received as glyphs on the dark (peak .5–.62, a dark wash down the reading column).
+- **Door:** the hill's poems line now floods with the void colour (`data-turn="void"`, turn.js). Removed: `poems-art.js`, the gate WebPs, the laurel cursors.
+- **Animation comes later (my words: "we'll do the animations later"):** everything is still apart from the parallax and the existing fades. Ideas waiting: the galaxy turning slowly, glyphs flickering, tracking boxes following the figure, titles decoding out of glyphs on hover.
+
 ## Earlier (2026-11-17)
 
 Today was the **poems side** (all pushed; details in the Poems notes under Current state):
@@ -115,7 +127,7 @@ Today was the **poems side** (all pushed; details in the Poems notes under Curre
 - **poem.html#<slug>, a poem:** a title plate (no number), the poem in EB Garamond, stanzas drying in, and `art` images printed faintly behind it as a parallax walk. **Mansion** is the first poem (no date; art: doors, gallery, bare paper, Icarus, lamp; a lamp glow on its last line).
 - **To add a poem:** an entry in `POEMS` in poems.js (`slug`, `title`, `cover`, `lines`, optional `art`, `light`), images in `assets/poems/<slug>/` as WebP.
 - **Images:** no Figma for this site (out of AI credits). New renders would come from another generator (ChatGPT, Gemini / ImageFX, Ideogram, Leonardo, Midjourney); I bring the files, Claude keys out backgrounds, converts to WebP and wires them in. The hero images stay as they are for now (my call).
-- **My rules for the poems side:** nothing about me being a designer; every text poetic and raw, never rhyming; Roman look (Cinzel titles, sky #3f78c6 accent, warm paper #f6f3ec); every text easy to read.
+- **My rules for the poems side:** nothing about me being a designer; every text poetic and raw, never rhyming; every text easy to read. (The Roman look was replaced on 2026-12-07 by the signal look, see above.)
 
 ## Earlier (2026-11-02)
 

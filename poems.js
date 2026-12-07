@@ -1,12 +1,11 @@
 // Rohit's poems. Add one by putting an object in POEMS, newest first:
 //   { slug: "mansion", title: "Mansion", cover: "doors", art: [one image name or null per stanza],
 //     lines: ["first line", "second line", "", "a new stanza"] }
-// poems.html shows every poem as a card (its cover, its title, its first line); a click opens it on
-// poem.html#<slug>, where it opens on its title and its art walks behind it. Images live in
-// assets/poems/<slug>/. An empty string in lines leaves a stanza break. No numbers; a `date` is optional
-// and shows the Roman way ("XVII November MMXXVI").
-// While POEMS is empty the page says so, plainly: "Nothing here yet. Some things take longer to say."
-// The hero above them is three image layers in assets/poems; the laurel sprigs come from poems-art.js.
+// poems.html lists every poem (a dot screen of its cover, its title, its first line); a click opens it on
+// poem.html#<slug>, where it opens on its title and its art is received behind it as glyphs (signal.js).
+// Images live in assets/poems/<slug>/. An empty string in lines leaves a stanza break. No numbers; a
+// `date` is optional. While POEMS is empty the page says so, plainly.
+// The hero above them (ELSEWHERE) is drawn in code: a galaxy, a column of light, a figure on dunes of glyphs.
 const POEMS = [
   {
     slug: "folded",
@@ -428,28 +427,19 @@ const POEMS = [
   },
 ];
 
-(() => {
-  const roman = (n) => {
-    const m = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
-    let s = "";
-    for (const [v, r] of m) while (n >= v) { s += r; n -= v; }
-    return s;
-  };
-  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const romanDate = (d) => `${roman(d.getDate())} ${MONTHS[d.getMonth()]} ${roman(d.getFullYear())}`;
 
+(() => {
   const now = new Date();
-  document.getElementById("yr").textContent = roman(now.getFullYear());
-  // the seal at the top: its ring reads the name, the page and the year, round and round
-  document.getElementById("seal").innerHTML = ENGRAVE.seal(`ROHIT · POEMS · ${roman(now.getFullYear())} · `);
-  const sprig = ENGRAVE.sprig();
-  document.getElementById("sprig-foot").innerHTML = sprig;
+  document.getElementById("yr").textContent = now.getFullYear();
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reading = document.body.dataset.view === "read";
   const list = document.getElementById("poems");
+  const pad = (n, k = 2) => String(Math.round(n)).padStart(k, "0");
+  const minutes = (poem) => Math.max(1, Math.round(poem.lines.join(" ").split(/\s+/).filter(Boolean).length / 180));
+  const load = (src) => new Promise((res, rej) => { const i = new Image(); i.decoding = "async"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
-  if (!reading) gate();
+  if (!reading) elsewhere();
   if (!POEMS.length) {
     const e = document.createElement("div");
     e.className = "empty";
@@ -459,9 +449,9 @@ const POEMS = [
   }
   if (reading) read(); else cards();
 
-  // ---- poems.html: a list of poems, one row each, ruled with hairlines like a book's contents page: a
-  // small framed thumbnail of its cover, its title, its first line, how long it takes to read. Hover: the
-  // row warms, the arrow slips out, and a small "✦ READ ✦" tag in Roman capitals trails the cursor (fine pointers)
+  // ---- poems.html: the poems as a list of received signals, one row each between hairlines: a small dot
+  // screen of its cover, its title, its first line, how long it takes to read. Hover: the row lifts out of the
+  // dark, an arrow slips out, and a small "[ read ]" tag trails the cursor (fine pointers)
   function cards() {
     list.classList.add("index");
     let peek = null, px = 0, py = 0, tx = 0, ty = 0, pr = 0;
@@ -469,11 +459,9 @@ const POEMS = [
       peek = document.createElement("div");
       peek.className = "peek";
       peek.setAttribute("aria-hidden", "true");
-      // a small tag in Roman capitals, not a picture (2026-11-17, my ask)
-      peek.innerHTML = "<span><i>✦</i>Read<i>✦</i></span>";
+      peek.innerHTML = "<span>[ read ]</span>";
       document.body.appendChild(peek);
     }
-    // the print trails the cursor with a soft lag
     const trail = () => {
       pr = 0;
       tx += (px - tx) * (calm ? 1 : 0.18);
@@ -481,19 +469,21 @@ const POEMS = [
       peek.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
       if (Math.abs(px - tx) > 0.3 || Math.abs(py - ty) > 0.3) pr = requestAnimationFrame(trail);
     };
-    POEMS.forEach((poem) => {
+    SIGNAL.ready().then(() => POEMS.forEach((poem, n) => {
       const a = document.createElement("a");
       a.className = "row";
       a.href = `poem.html#${poem.slug}`;
-      const words = poem.lines.join(" ").split(/\s+/).filter(Boolean).length;
-      const mins = Math.max(1, Math.round(words / 180));
+      const mins = minutes(poem);
       const first = poem.lines.find((l) => l.trim()) || "";
-      const cover = poem.cover ? `assets/poems/${poem.slug}/${poem.cover}.webp` : "";
       a.innerHTML = `
-        <span class="thumb">${cover ? `<img src="${cover}" alt="" loading="lazy" decoding="async" style="view-transition-name: cover-${poem.slug}">` : ""}</span>
+        <span class="thumb" style="view-transition-name: cover-${poem.slug}"></span>
         <span class="text"><span class="name">${poem.title}</span><span class="first">${first}</span></span>
-        <span class="kind">${roman(mins)} min<span class="arrow" aria-hidden="true">↗</span></span>`;
+        <span class="kind">${pad(mins)} min<span class="arrow" aria-hidden="true">↗</span></span>`;
       a.setAttribute("aria-label", `${poem.title}. Read the poem, about ${mins} minute${mins > 1 ? "s" : ""}.`);
+      // the cover, printed as a dot screen, like a picture picked up from far away
+      if (poem.cover) load(`assets/poems/${poem.slug}/${poem.cover}.webp`).then((img) => {
+        a.querySelector(".thumb").appendChild(SIGNAL.halftone(img, 56, 2.6));
+      }).catch(() => {});
       if (peek) {
         a.addEventListener("pointerenter", (e) => {
           px = tx = e.clientX; py = ty = e.clientY;
@@ -504,43 +494,42 @@ const POEMS = [
         a.addEventListener("pointerleave", () => peek.classList.remove("on"));
       }
       list.appendChild(a);
-    });
+    }));
     addEventListener("scroll", () => peek && peek.classList.remove("on"), { passive: true });
   }
 
-  // ---- poem.html#<slug>: one poem, opening on its title, its art walking behind it
+  // ---- poem.html#<slug>: one poem, opening on its title, its art received behind it as glyphs
   function read() {
     const poem = POEMS.find((p) => p.slug === location.hash.slice(1)) || POEMS[0];
     document.title = `${poem.title} — Rohit`;
     render(poem);
-    journey(poem);
+    SIGNAL.ready().then(() => journey(poem));
   }
 
   function render(poem) {
     const a = document.createElement("article");
     a.className = "poem";
-    // a poem dries in a part at a time (its head, each stanza, its date), each as it comes into view, so a
-    // long poem never waits on lines far below the screen
+    // a poem comes through a part at a time (its head, each stanza, its date), each as it comes into view
     const put = (box, el, i) => { el.style.setProperty("--i", i); box.appendChild(el); return el; };
     const part = (tag, cls) => { const d = document.createElement(tag); d.className = "dry " + cls; return d; };
 
-    // the poem opens as its own section, set like the hero's poster: a laurel sprig, the title between
-    // two hairlines with ✦, and no number
+    // the poem opens on its own screen: a small readout, the title, a hairline
     const head = part("header", "poem-head");
-    const rule = () => { const r = document.createElement("div"); r.className = "rule"; r.setAttribute("aria-hidden", "true"); r.innerHTML = "<i>✦</i><i>✦</i>"; return r; };
-    const leaf = document.createElement("div");
-    leaf.className = "head-sprig";
-    leaf.innerHTML = sprig;
-    put(head, leaf, 0);
-    put(head, rule(), 1);
+    const meta = document.createElement("p");
+    meta.className = "meta";
+    meta.innerHTML = `<span>a poem</span><span>${pad(minutes(poem))} min</span>`;
+    put(head, meta, 0);
     const h = document.createElement("h1");
     h.textContent = poem.title;
-    put(head, h, 2);
-    put(head, rule(), 3);
+    put(head, h, 1);
+    const rule = document.createElement("div");
+    rule.className = "rule";
+    rule.setAttribute("aria-hidden", "true");
+    put(head, rule, 2);
     a.appendChild(head);
 
     // stanzas, split at the empty lines. A poem with "✦" lines has two kinds of break: "✦" opens a new
-    // section (the ✦ between them) and an empty line is only a pause (a plain gap, no ✦)
+    // section (a mark between them) and an empty line is only a pause (a plain gap)
     const sections = poem.lines.includes("✦");
     const stanzas = [[]];
     poem.lines.forEach((l) => {
@@ -566,7 +555,7 @@ const POEMS = [
       const end = part("footer", "poem-end");
       const t = document.createElement("time");
       t.dateTime = poem.date;
-      t.textContent = romanDate(new Date(poem.date + "T00:00:00"));
+      t.textContent = new Date(poem.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
       put(end, t, 0);
       a.appendChild(end);
     }
@@ -578,26 +567,21 @@ const POEMS = [
     list.querySelectorAll(".dry").forEach((p) => io.observe(p));
   }
 
-  // ---- the journey: behind a poem with `art`, each stanza has a faded artwork printed into the paper.
-  // It surfaces as its stanza comes up, is fullest while it is read, and sinks away as the next arrives,
-  // so the reader walks room to room. Each drifts slower than the page and slowly pushes in (walking
-  // forward). Only opacity and transform move; the eased values glide after the scroll like the hero.
+  // ---- the journey: behind a poem with `art`, each part has its painting received as glyphs on the dark.
+  // It surfaces as its part comes up, is fullest while it is read, and sinks away as the next arrives; each
+  // drifts slower than the page and slowly pushes in (parallax). Only opacity and transform move.
   function journey(poem) {
     if (!poem.art) return;
     const rooms = [];
-    // the parts the art follows: each stanza, or in a poem with "✦" sections each whole section (its
-    // first stanza to its last), so a picture stays for the whole part, not one short stanza
     const parts = [];
     list.querySelectorAll(".stanza").forEach((st) => {
       if (st.classList.contains("soft") && parts.length) parts[parts.length - 1][1] = st;
       else parts.push([st, st]);
     });
-    // the first room already shows behind the poem's opening, so the walk starts at its title
     const opening = list.querySelector(".poem-head");
     poem.art.forEach((name, n) => {
       if (!name || !parts[n]) return;
       const last = rooms[rooms.length - 1];
-      // the same picture named for the next part too stays up through both
       if (last && last.name === name && last.n === n - 1) { last.el = parts[n][1]; last.n = n; return; }
       rooms.push({ name, n, el: parts[n][1], from: n === 0 ? opening : parts[n][0] });
     });
@@ -605,20 +589,28 @@ const POEMS = [
     const layer = document.createElement("div");
     layer.className = "journey";
     layer.setAttribute("aria-hidden", "true");
-    rooms.forEach((r, n) => {
-      const img = document.createElement("img");
-      img.src = `assets/poems/${poem.slug}/${r.name}.webp`;
-      img.alt = "";
-      img.decoding = "async";
-      if (n) img.fetchPriority = "low";
-      img.className = "room room-" + r.name;
-      // the card's picture grows into this one when the poem is opened (a view transition)
-      if (r.name === poem.cover) img.style.viewTransitionName = `cover-${poem.slug}`;
-      layer.appendChild(img);
-      r.img = img;
-      r.o = -1; r.p = 0;
-    });
     document.body.prepend(layer);
+    // where each painting's subject sits, so a crop keeps it (Hope's blindfolded head)
+    const FOCUS = { hope: { x: 0.5, y: 0.18 } };
+    let W = 0;
+    const paint = () => {
+      W = innerWidth;
+      const w = innerWidth, h = Math.round(innerHeight * 1.16);
+      const cell = w < 760 ? 5 : 7;
+      rooms.forEach((r, n) => {
+        if (!r.src) return;
+        const c = SIGNAL.ascii(r.src, { w, h, cell, levels: true, gamma: 1.1, gain: 1.05, floor: 0.1, fray: 0.5, shift: 7, block: 0.995, seed: 11 + n * 7, fit: FOCUS[r.name] || { x: 0.5, y: 0.5 } });
+        c.className = "room room-" + r.name;
+        if (r.c) { c.style.cssText = r.c.style.cssText; r.c.replaceWith(c); } else layer.appendChild(c);
+        if (r.name === poem.cover) c.style.viewTransitionName = `cover-${poem.slug}`;
+        r.c = c;
+      });
+      go();
+    };
+    rooms.forEach((r) => { r.o = -1; r.p = 0; });
+    Promise.all(rooms.map((r, n) => load(`assets/poems/${poem.slug}/${r.name}.webp`).then((img) => { r.src = img; }).catch(() => {}))).then(paint);
+    addEventListener("resize", () => { if (Math.abs(innerWidth - W) > 40) { clearTimeout(paint.t); paint.t = setTimeout(paint, 250); } });
+
     const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
     let jr = 0;
     const step = () => {
@@ -626,56 +618,249 @@ const POEMS = [
       const vh = innerHeight;
       let moving = false;
       rooms.forEach((r) => {
-        // its stretch of the page: from where it starts (a stanza, or the poem's opening) to its stanza's end
+        if (!r.c) return;
         const top = r.from.getBoundingClientRect().top, bottom = r.el.getBoundingClientRect().bottom;
-        // in as that top climbs from 95% to 50% of the screen; out as its end leaves the top 40%
         const o = Math.min(ease((vh * 0.95 - top) / (vh * 0.45)), ease((bottom - vh * 0.05) / (vh * 0.4)));
-        // where it is on its way past: 0 entering below, 1 gone above
         const p = Math.min(1, Math.max(0, (vh - top) / (vh + bottom - top)));
-        // the first frame lands where it should be, so the opening is never bare
         const k = calm ? 1 : 0.08;
         if (r.o < 0) { r.o = o; r.p = p; }
         r.o += (o - r.o) * k;
         r.p += (p - r.p) * k;
         if (Math.abs(o - r.o) > 0.002 || Math.abs(p - r.p) > 0.0005) moving = true;
-        if (r.peak == null) r.peak = parseFloat(getComputedStyle(r.img).getPropertyValue("--peak")) || 0.3;
-        r.img.style.opacity = (r.o * r.peak).toFixed(3);
-        r.img.style.visibility = r.o < 0.004 ? "hidden" : "visible";
-        if (!calm) r.img.style.transform = `translate3d(0, ${((0.5 - r.p) * 7).toFixed(2)}vh, 0) scale(${(1.12 - r.p * 0.08).toFixed(4)})`;
+        if (r.peak == null) r.peak = parseFloat(getComputedStyle(r.c).getPropertyValue("--peak")) || 0.5;
+        r.c.style.opacity = (r.o * r.peak).toFixed(3);
+        r.c.style.visibility = r.o < 0.004 ? "hidden" : "visible";
+        if (!calm) r.c.style.transform = `translate3d(0, ${((0.5 - r.p) * 9).toFixed(2)}vh, 0) scale(${(1.1 - r.p * 0.08).toFixed(4)})`;
       });
       if (moving) jr = requestAnimationFrame(step);
     };
     const go = () => { if (!jr) jr = requestAnimationFrame(step); };
     addEventListener("scroll", go, { passive: true });
     addEventListener("resize", go);
-    step();
   }
 
-  // ---- poems.html, the gate: its three image layers move in a smooth, eased parallax
-  function gate() {
-    const gate = document.getElementById("gate");
+  // ---- poems.html, the hero: ELSEWHERE, a far country received as a signal. A galaxy hangs overhead and
+  // pours a column of light down onto one small figure standing on dunes of glyphs, reaching up. Everything
+  // is drawn in code (no images), printed as glyphs by signal.js, in layers that move at their own depths
+  // when you scroll and lean a little toward the cursor. Tracking boxes mark the figure and the galaxy's
+  // heart, as if something out there is watching too.
+  function elsewhere() {
+    const hero = document.getElementById("gate");
     const poster = document.getElementById("poster");
-    // each layer: how much of the scroll it follows (far things more, so they seem to lag behind), and how
-    // far it leans toward the cursor; the near flowers rise faster than the page
-    const DEPTH = { "g-sky": [0.42, 12, 6], "g-front": [0.08, 26, 8], "g-near": [-0.18, 40, 12] };
+    const door = document.getElementById("door");
+    const L = {};
+    hero.querySelectorAll(".gl").forEach((el) => { L[el.dataset.layer] = el; });
+    // how much of the scroll each layer follows (far things more, so they lag behind), and how far it leans
+    const DEPTH = { stars: [0.55, 6, 3], sky: [0.38, 14, 6], land: [0.12, 26, 10], near: [-0.22, 46, 18] };
+
+    function scene() {
+      const W = hero.clientWidth, H = hero.clientHeight;
+      const phone = W < 760;
+      const rand = SIGNAL.rng(20261207);
+      const cell = phone ? 4 : 5;
+      // where things stand, in hero coordinates
+      const gx = W * 0.5, gy = H * (phone ? 0.2 : 0.21);
+      const grx = Math.min(W * (phone ? 0.64 : 0.38), 660), gry = grx * 0.21;
+      const fh = H * (phone ? 0.17 : 0.25);
+      const fx = W * (phone ? 0.5 : 0.56), fy = H * (phone ? 0.5 : 0.66);
+      const src = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); return [c, g]; };
+      const put = (el, c, top = 0) => { el.querySelector("canvas")?.remove(); el.prepend(c); c.className = "ascii"; c.style.top = `${-top}px`; };
+
+      // stars: plain points and a few + marks, the farthest layer (taller than the hero so it can drift)
+      {
+        const h = Math.round(H * 1.3), dpr = Math.min(2, devicePixelRatio || 1);
+        const c = document.createElement("canvas");
+        c.width = Math.round(W * dpr); c.height = Math.round(h * dpr);
+        const g = c.getContext("2d");
+        g.scale(dpr, dpr);
+        g.font = `400 9px ${SIGNAL.MONO}`;
+        const n = Math.round(W * h / 2600);
+        for (let i = 0; i < n; i++) {
+          const x = rand() * W, y = rand() * h, b = Math.pow(rand(), 3);
+          g.fillStyle = `rgba(233,230,223,${(0.12 + b * 0.75).toFixed(2)})`;
+          if (b > 0.82) g.fillText("+", x, y); else g.fillRect(x, y, b > 0.4 ? 1.5 : 1, b > 0.4 ? 1.5 : 1);
+        }
+        put(L.stars, c, H * 0.15);
+      }
+
+      // the galaxy and its column of light
+      {
+        const h = Math.round(H * 1.2), off = H * 0.1;
+        const [c, g] = src(W, h);
+        const cy = gy + off;
+        g.globalCompositeOperation = "lighter";
+        g.save();
+        g.translate(gx, cy);
+        g.rotate(-0.05);
+        // a wide faint haze, then the bright heart
+        g.save();
+        g.scale(1, gry / grx);
+        let rg = g.createRadialGradient(0, 0, 0, 0, 0, grx * 1.05);
+        rg.addColorStop(0, "rgba(255,255,255,.5)"); rg.addColorStop(0.35, "rgba(255,255,255,.14)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, grx * 1.05, 0, Math.PI * 2); g.fill();
+        rg = g.createRadialGradient(0, 0, 0, 0, 0, grx * 0.3);
+        rg.addColorStop(0, "rgba(255,255,255,.9)"); rg.addColorStop(0.5, "rgba(255,255,255,.45)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, grx * 0.3, 0, Math.PI * 2); g.fill();
+        g.restore();
+        // two spiral arms of dust, seen nearly edge-on
+        for (let i = 0; i < 9000; i++) {
+          const arm = i % 2, t = Math.pow(rand(), 0.8);
+          const a = t * Math.PI * 3.2 + arm * Math.PI + (rand() - 0.5) * 0.5;
+          const r = grx * (0.1 + 0.95 * t) * (0.9 + rand() * 0.2);
+          const x = Math.cos(a) * r, y = Math.sin(a) * r * (gry / grx) + (rand() - 0.5) * gry * 0.25;
+          const s = 1 + rand() * 2.5;
+          g.fillStyle = `rgba(255,255,255,${((1 - t) * 0.3 + 0.06).toFixed(3)})`;
+          g.fillRect(x, y, s, s);
+        }
+        g.restore();
+        // the column of light: wide where it leaves the galaxy, narrowing onto the figure
+        const end = fy - fh * 1.06 + off;
+        const lg = g.createLinearGradient(0, cy, 0, end);
+        lg.addColorStop(0, "rgba(255,255,255,.62)"); lg.addColorStop(0.8, "rgba(255,255,255,.34)"); lg.addColorStop(1, "rgba(255,255,255,.2)");
+        g.fillStyle = lg;
+        g.beginPath();
+        g.moveTo(gx - grx * 0.22, cy); g.lineTo(gx + grx * 0.22, cy);
+        g.lineTo(fx + fh * 0.2 + fh * 0.06, end); g.lineTo(fx + fh * 0.2 - fh * 0.06, end);
+        g.closePath(); g.fill();
+        const hx = fx + fh * 0.2, hy = end, hr = fh * 0.28;
+        const hg = g.createRadialGradient(hx, hy, 0, hx, hy, hr);
+        hg.addColorStop(0, "rgba(255,255,255,.55)"); hg.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, hr, 0, Math.PI * 2); g.fill();
+        put(L.sky, SIGNAL.ascii(c, { w: W, h, cell, gamma: 0.85, gain: 1.05, floor: 0.04, fray: 0.6, shift: 9, seed: 31, block: 0.985 }), off);
+      }
+
+      // the land: dunes of glyphs, far to near, each lit along its crest; the figure stands on one of them
+      {
+        const h = Math.round(H * 1.12);
+        const [c, g] = src(W, h);
+        const crest = (k, x) => {
+          const base = H * (0.58 + k * 0.085);
+          return base + Math.sin(x / W * (1.6 + k * 0.5) * Math.PI + k * 1.7) * H * (0.045 + k * 0.01) + Math.sin(x / W * 7.3 + k * 4.1) * H * 0.012;
+        };
+        // the dune the figure stands on is bent so its crest passes under the feet
+        const stand = 1;
+        for (let k = 0; k < 6; k++) {
+          const lit = 0.55 + k * 0.09;
+          const dy = (x) => (k === stand ? (fy - crest(k, fx)) * Math.exp(-Math.pow((x - fx) / (W * 0.35), 2)) : 0);
+          // hide the dunes behind this one
+          g.globalCompositeOperation = "source-over";
+          g.fillStyle = "#000";
+          g.beginPath();
+          g.moveTo(0, h);
+          for (let x = 0; x <= W; x += 8) g.lineTo(x, crest(k, x) + dy(x));
+          g.lineTo(W, h); g.closePath(); g.fill();
+          // then its light: the crest lit brightest, falling off down the slope in thin bands
+          g.globalCompositeOperation = "lighter";
+          g.lineWidth = Math.max(2, H * 0.006);
+          for (let j = 0; j < 14; j++) {
+            g.strokeStyle = `rgba(255,255,255,${(lit * 0.42 * Math.exp(-j / 2.6)).toFixed(3)})`;
+            g.beginPath();
+            for (let x = 0; x <= W; x += 8) { const y = crest(k, x) + dy(x) + j * H * 0.006; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+            g.stroke();
+          }
+          // and its dust, thinning down the slope
+          for (let x = 0; x <= W; x += 1.5) {
+            const y0 = crest(k, x) + dy(x);
+            for (let j = 0; j < 4; j++) {
+              const d = -Math.log(1 - rand() * 0.999) * H * 0.03;
+              const a = lit * Math.exp(-d / (H * 0.05)) * (0.35 + rand() * 0.65);
+              g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+              g.fillRect(x + (rand() - 0.5) * 2, y0 + d, 1.6, 1.6);
+            }
+          }
+          if (k === stand) {
+            // the figure, a soft glowing silhouette, one arm raised to the light
+            g.globalCompositeOperation = "source-over";
+            figure(g, fx, fy, fh);
+          }
+        }
+        put(L.land, SIGNAL.ascii(c, { w: W, h, cell, gamma: 0.9, gain: 1.05, floor: 0.05, fray: 0.5, shift: 8, seed: 57, block: 0.985 }));
+      }
+
+      // near dust: a few big out-of-focus specks between you and the land
+      {
+        const dpr = Math.min(2, devicePixelRatio || 1);
+        const c = document.createElement("canvas");
+        c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+        const g = c.getContext("2d");
+        g.scale(dpr, dpr);
+        for (let i = 0; i < (phone ? 14 : 26); i++) {
+          const x = rand() * W, y = H * (0.3 + rand() * 0.7), r = 1 + rand() * 3.5;
+          const rg = g.createRadialGradient(x, y, 0, x, y, r * 3);
+          rg.addColorStop(0, `rgba(233,230,223,${(0.18 + rand() * 0.3).toFixed(2)})`); rg.addColorStop(1, "rgba(233,230,223,0)");
+          g.fillStyle = rg; g.beginPath(); g.arc(x, y, r * 3, 0, Math.PI * 2); g.fill();
+        }
+        put(L.near, c);
+      }
+
+      // the watchers' marks: a box on the raised hand, one on the figure, one on the galaxy's heart, each with
+      // its readout, and a dashed path from the hand up into the light
+      const hand = [fx + fh * 0.2, fy - fh * 1.08];
+      const tag = (x, y, w, h, cls = "") => `<g class="box ${cls}"><rect x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/><text x="${(x - w / 2).toFixed(1)}" y="${(cls === "below" ? y + h / 2 + 15 : y - h / 2 - 7).toFixed(1)}">x: ${pad(x, 4)} y: ${pad(y, 4)}</text></g>`;
+      const hud = (el, body) => { el.querySelector(".hud")?.remove(); el.insertAdjacentHTML("beforeend", `<svg class="hud" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`); };
+      const ay = gy + gry * 0.2;
+      hud(L.land,
+        tag(fx, fy - fh * 0.5, fh * 0.46, fh * 1.16, "below") +
+        tag(hand[0], hand[1], fh * 0.2, fh * 0.2, "accent") +
+        `<path class="path" d="M${hand[0]} ${hand[1] - fh * 0.1} C ${hand[0] + fh * 0.9} ${hand[1] - fh * 0.9}, ${gx + grx * 0.5} ${ay + gry * 2.5}, ${gx + grx * 0.08} ${ay + gry * 0.3}"/>`);
+      hud(L.sky, tag(gx, gy, grx * 0.42, gry * 1.6));
+    }
+
+    // a person, drawn as one soft shape: head, shoulders, a body, two legs, one arm reaching up to the light
+    function figure(g, x, y, h) {
+      g.save();
+      g.translate(x, y);
+      g.fillStyle = "rgba(255,255,255,.92)"; g.strokeStyle = "rgba(255,255,255,.92)";
+      g.lineCap = "round"; g.lineJoin = "round";
+      g.shadowColor = "rgba(255,255,255,.9)"; g.shadowBlur = h * 0.12;
+      const u = h / 100;
+      // legs, a small step apart
+      g.lineWidth = 7 * u;
+      g.beginPath(); g.moveTo(-3 * u, -48 * u); g.lineTo(-6 * u, -24 * u); g.lineTo(-7 * u, 0); g.stroke();
+      g.beginPath(); g.moveTo(3 * u, -48 * u); g.lineTo(5 * u, -24 * u); g.lineTo(8 * u, -1 * u); g.stroke();
+      // the body, shoulders to hips
+      g.beginPath();
+      g.moveTo(-9 * u, -80 * u); g.lineTo(9 * u, -81 * u); g.lineTo(7 * u, -50 * u); g.lineTo(-7 * u, -50 * u); g.closePath(); g.fill();
+      // head
+      g.beginPath(); g.arc(0.5 * u, -90 * u, 6.2 * u, 0, Math.PI * 2); g.fill();
+      // the raised arm, reaching
+      g.lineWidth = 5 * u;
+      g.beginPath(); g.moveTo(7 * u, -78 * u); g.lineTo(14 * u, -94 * u); g.lineTo(20 * u, -108 * u); g.stroke();
+      // the other arm, hanging
+      g.beginPath(); g.moveTo(-8 * u, -78 * u); g.lineTo(-11 * u, -62 * u); g.lineTo(-12 * u, -48 * u); g.stroke();
+      // a brighter core, so the middle of the body clips to solid blocks
+      g.shadowBlur = 0;
+      g.globalAlpha = 0.35;
+      g.beginPath(); g.ellipse(0, -68 * u, 4 * u, 12 * u, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0.5 * u, -90 * u, 3.5 * u, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+
+    let W = 0;
+    const build = () => { W = hero.clientWidth; scene(); hero.classList.add("is-ready"); };
+    SIGNAL.ready().then(build);
+    addEventListener("resize", () => { if (Math.abs(hero.clientWidth - W) > 40) { clearTimeout(build.t); build.t = setTimeout(build, 250); } });
+
+    // parallax: each layer follows the scroll at its own depth, eased so the land glides after the page, and
+    // leans toward the cursor; the words rise and fade. Nothing runs while the hero is off screen.
     let cur = scrollY, mx = 0, my = 0, tx = 0, ty = 0, raf = 0, away = false;
-    // measured once (and on resize), and the layers looked up once, so a frame only writes transforms
-    let H = gate.offsetHeight;
-    addEventListener("resize", () => { H = gate.offsetHeight; }, { passive: true });
-    const layers = [...gate.querySelectorAll(".gl")].map((c) => [c, DEPTH[c.classList[1]]]).filter((l) => l[1]);
+    let H = hero.offsetHeight;
+    addEventListener("resize", () => { H = hero.offsetHeight; }, { passive: true });
+    const layers = Object.entries(L).map(([k, el]) => [el, DEPTH[k]]);
     function frame() {
       raf = 0;
       const target = Math.min(scrollY, H * 1.1);
-      // ease toward where the page is: the scene glides after the scroll instead of snapping to it
       cur += (target - cur) * (calm ? 1 : 0.09);
       tx += (mx - tx) * 0.06;
       ty += (my - ty) * 0.06;
       if (!calm) {
-        layers.forEach(([c, d]) => {
-          c.style.transform = `translate3d(${(-tx * d[1]).toFixed(2)}px, ${(cur * d[0] - ty * d[2]).toFixed(2)}px, 0)`;
+        layers.forEach(([el, d]) => {
+          el.style.transform = `translate3d(${(-tx * d[1]).toFixed(2)}px, ${(cur * d[0] - ty * d[2]).toFixed(2)}px, 0)`;
         });
-        poster.style.transform = `translate3d(${(-tx * 8).toFixed(2)}px, ${(cur * 0.32).toFixed(2)}px, 0)`;
-        poster.style.opacity = String(Math.max(0, 1 - cur / (H * 0.6)).toFixed(3));
+        const fade = String(Math.max(0, 1 - cur / (H * 0.55)).toFixed(3));
+        poster.style.transform = `translate3d(${(-tx * 6).toFixed(2)}px, ${(cur * 0.3).toFixed(2)}px, 0)`;
+        door.style.transform = `translate3d(${(-tx * 6).toFixed(2)}px, ${(cur * 0.22).toFixed(2)}px, 0)`;
+        poster.style.opacity = door.style.opacity = fade;
       }
       if (Math.abs(target - cur) > 0.2 || Math.abs(mx - tx) > 0.001 || Math.abs(my - ty) > 0.001) raf = requestAnimationFrame(frame);
     }
@@ -685,7 +870,7 @@ const POEMS = [
       if (away) return;
       mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; kick();
     }, { passive: true });
-    new IntersectionObserver(([e]) => { away = !e.isIntersecting; gate.classList.toggle("is-away", away); }).observe(gate);
+    new IntersectionObserver(([e]) => { away = !e.isIntersecting; }).observe(hero);
     kick();
   }
 })();

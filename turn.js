@@ -3,7 +3,7 @@
 // opens starts in that same colour and develops out of it, so the two feel like one place.
 // Reduced motion: a quick fade instead of the spreading circle.
 (() => {
-  const COLORS = { ink: "#12110e", cobalt: "#2b3ec7", sky: "#e8eff6", paper: "#f5f4f0" };
+  const COLORS = { void: "#050506", ink: "#12110e", cobalt: "#2b3ec7", sky: "#e8eff6", paper: "#f5f4f0" };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   document.querySelectorAll("a[data-turn]").forEach((a) => {
