@@ -174,24 +174,27 @@ body::after {
 .gate .bfly { will-change: transform, opacity; }
 .gate .bfly canvas { will-change: transform; }
 .hud .track rect, .hud .track circle { transition: none; }
-/* the open: black bars part like a film starting, the picture comes in line by line, the words arrive, and
-   the camera pushes in, very slowly, for as long as you stay */
-.bars { display: none; }
+/* the entry (poems.js, enter()): an instrument line decodes where the hole will be, then the world arrives
+   from the edges inward, slowing as it nears the hole, its front a band of glyph static drawn on the canvas.
+   The gate is masked to everything outside the front (--r). The camera then pushes in, very slowly */
+.entry { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .bars { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-  .bars::before, .bars::after { content: ""; position: absolute; left: 0; right: 0; height: 16vh; background: #000; transition: transform 2.4s cubic-bezier(.7, 0, .2, 1) .5s; }
-  .bars::before { top: 0; transform-origin: top; }
-  .bars::after { bottom: 0; transform-origin: bottom; }
-  .gate.is-ready .bars::before, .gate.is-ready .bars::after { transform: scaleY(0); }
-  .gate [data-layer="sky"] { clip-path: inset(0 0 100% 0); transition: opacity 1.8s cubic-bezier(.22, 1, .36, 1) .15s, clip-path 3.4s cubic-bezier(.65, 0, .35, 1) .4s; }
-  .gate.is-ready [data-layer="sky"] { clip-path: inset(0 0 0 0); }
-  .gate.is-ready .gl { transform-origin: var(--o, 60% 35%); animation: push 46s ease-in-out 3.6s infinite alternate; }
+  .gate:not(.is-open) .poster h1, .gate:not(.is-open) .line, .gate:not(.is-open) .door, .gate:not(.is-open) .arrival { opacity: 0; }
+  .entry { display: block; position: fixed; inset: 0; z-index: 80; pointer-events: none; transition: opacity .6s ease; }
+  .entry.gone { opacity: 0; }
+  .entry canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .entry p { position: absolute; left: var(--hx, 60%); top: var(--hy, 32%); translate: -50% -50%; margin: 0; font: 400 11px/1.6 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--bone); white-space: nowrap; transition: opacity .5s ease; }
+  .entry p.out { opacity: 0; }
+  .gate.is-entering { -webkit-mask-image: radial-gradient(circle at var(--hx, 60%) var(--hy, 32%), transparent var(--r, 300vmax), #000 calc(var(--r, 300vmax) + 1px)); mask-image: radial-gradient(circle at var(--hx, 60%) var(--hy, 32%), transparent var(--r, 300vmax), #000 calc(var(--r, 300vmax) + 1px)); }
+  .p-top { transition: opacity 1s ease .3s; }
+  body.is-entering .p-top { opacity: 0; transition: none; }
+  .gate.is-ready .gl { transform-origin: var(--o, 60% 35%); animation: push 46s ease-in-out 4s infinite alternate; }
   @keyframes push { to { scale: 1.045; } }
-  .poster h1, .line, .door { opacity: 0; translate: 0 14px; filter: blur(8px); transition: opacity 1.4s ease, translate 1.6s cubic-bezier(.22, 1, .36, 1), filter 1.4s ease; }
-  .gate.is-ready .poster h1 { opacity: 1; translate: 0 0; filter: none; transition-delay: 1.5s; }
-  .gate.is-ready .line { opacity: 1; translate: 0 0; filter: none; transition-delay: 1.9s; }
-  .gate.is-ready .door { opacity: 1; translate: 0 0; filter: none; transition-delay: 2.3s; }
-  .arrival { animation: arrive 1.2s ease 2.4s both; }
+  .poster h1, .line, .door { transition: opacity 1.2s ease, translate 1.6s cubic-bezier(.22, 1, .36, 1), filter 1.4s ease; }
+  .gate:not(.is-open) .line, .gate:not(.is-open) .door { translate: 0 14px; filter: blur(8px); }
+  .gate.is-open .line { transition-delay: .35s; }
+  .gate.is-open .door { transition-delay: .7s; }
+  .gate.is-open .arrival { animation: arrive 1.2s ease 1s both; }
   @keyframes arrive { from { opacity: 0; } }
 }
 

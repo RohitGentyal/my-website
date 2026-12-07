@@ -727,9 +727,17 @@ const POEMS = [
         sg.scale(dpr, dpr);
         sg.font = `400 9px ${SIGNAL.MONO}`;
         for (let i = 0, n = Math.round(W * H / 2200); i < n; i++) {
-          const x = rand() * W, y = rand() * horizon, b = Math.pow(rand(), 3);
-          // light bends round the hole: no stars inside its shadow
-          if (Math.hypot(x - cx, y - cy) < R * 1.15) continue;
+          let x = rand() * W, y = rand() * horizon;
+          const b = Math.pow(rand(), 3);
+          // gravitational lensing (thin lens): a star at angle d from the hole shows at (d + sqrt(d² + 4θE²)) / 2,
+          // pushed outward, so the stars crowd into a ring round the shadow and none show inside it; the
+          // second, fainter image on the far side shows only where it clears the shadow
+          const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1, TE = R * 1.25, root = Math.sqrt(d * d + 4 * TE * TE);
+          const far = (root - d) / 2;
+          if (far > R * 1.04 && rand() < 0.5) { const fx2 = cx - dx / d * far, fy2 = cy - dy / d * far; sg.fillStyle = `rgba(233,230,223,${(0.08 + b * 0.3).toFixed(2)})`; sg.fillRect(fx2, fy2, 1, 1); }
+          const near = (d + root) / 2;
+          x = cx + dx / d * near; y = cy + dy / d * near;
+          if (y > horizon) continue;
           sg.fillStyle = `rgba(233,230,223,${(0.1 + b * 0.75).toFixed(2)})`;
           if (b > 0.88) sg.fillText("+", x, y); else sg.fillRect(x, y, b > 0.45 ? 1.5 : 1, b > 0.45 ? 1.5 : 1);
         }
@@ -772,7 +780,8 @@ const POEMS = [
           const rho = R * (r0 + Math.pow(rand(), 1.7) * (r1 - r0));
           const ph0 = (front ? 0 : Math.PI) + rand() * Math.PI, len = (0.08 + rand() * 0.4) * (1.6 * R / rho + 0.3);
           const near = Math.min(1, Math.pow(1.6 * R / rho, 1.3)), dop = 0.5 + 0.5 * Math.cos(ph0 + len / 2);
-          const a = Math.max(0.12, near) * (0.4 + 0.6 * dop) * (0.35 + rand() * 0.65) * bright;
+          // relativistic beaming: the side coming toward us (right) is several times brighter than the side going away
+          const a = Math.max(0.12, near) * (0.12 + 0.88 * dop * dop) * (0.35 + rand() * 0.65) * bright * 1.25;
           g.strokeStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
           g.lineWidth = 1.8 + rand() * 2.6 * Math.min(1.6, 1.6 * R / rho);
           const wob = rand() * 9;
@@ -793,7 +802,7 @@ const POEMS = [
         const r = R * (1.03 + k * 0.024 + rand() * 0.012), a0 = -1.95 + rand() * 0.5, a1 = 2.1 - rand() * 0.6;
         g.strokeStyle = `rgba(255,255,255,${((0.85 - k * 0.04) * (0.6 + rand() * 0.4)).toFixed(3)})`; g.lineWidth = 2 + rand() * 1.6;
         g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
-        g.strokeStyle = `rgba(255,255,255,${(0.3 - k * 0.015).toFixed(3)})`;
+        g.strokeStyle = `rgba(255,255,255,${(0.14 - k * 0.007).toFixed(3)})`;
         g.beginPath(); g.arc(cx, cy, r, a1 + 0.2, a0 + TAU - 0.2); g.stroke();
       }
       glow(...onDisk(R * 1.5, Math.PI + 0.35), R * 0.9, R * 0.45, 0.22, TILT);
@@ -853,9 +862,9 @@ const POEMS = [
         const lx = (x - gx) * gc - (y - gy) * gs, ly = ((x - gx) * gs + (y - gy) * gc) / 0.42, dg = Math.hypot(lx, ly) / gr;
         if (dg < 1.15) { gal.push([k, r, l, Math.atan2(ly, lx), dg]); continue; }
         const du = (x - cx) * ct + (y - cy) * st, dv = -(x - cx) * st + (y - cy) * ct;
-        if (d > 0.98 && d < 1.45) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3]);
-        else if (Math.abs(du) < R * 6.6 && Math.abs(dv) < Math.max(R * 0.3, Math.abs(du) * FLAT * 1.15)) disk.push([k, r, l, du / R * 1.6]);
-        else rest.push([k, r, l, Math.max(0, Math.min(1, (d - 1.4) / 4))]);
+        if (d > 0.98 && d < 1.45) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3, 1.5]);
+        else if (Math.abs(du) < R * 6.6 && Math.abs(dv) < Math.max(R * 0.3, Math.abs(du) * FLAT * 1.15)) disk.push([k, r, l, du / R * 1.6, -Math.min(2, Math.max(0.15, 2.4 * Math.pow(Math.max(1.15, Math.abs(du) / R), -1.5)))]);
+        else rest.push([k, r, l, Math.sqrt(Math.max(0, 1 - 1 / (2.6 * d)))]);
       }
       const trail = document.createElement("canvas");
       trail.className = "trail";
@@ -965,8 +974,8 @@ const POEMS = [
         // the disk, half its cells each frame
         const D = A.disk;
         for (let i = (frame / 3) % 2; i < D.length; i += 2) {
-          const [k, r, l, ph] = D[i];
-          SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.6 + 0.55 * (0.5 + 0.5 * Math.sin(ph - t * 1.5)))));
+          const [k, r, l, ph, w] = D[i];
+          SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.6 + 0.55 * (0.5 + 0.5 * Math.sin(ph - t * w)))));
         }
         // the far galaxy: its arms turn, barely, unless a tap set it spinning
         for (const [k, r, l, th, dg] of A.gal) SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.55 + 0.6 * (0.5 + 0.5 * Math.sin(2 * th - 9 * dg + A.spin))) * (1 + A.boost * 0.08 * (1 - dg))));
@@ -978,12 +987,12 @@ const POEMS = [
         }
       }
       clock(dt);
-      A.spin += dt * (0.25 + A.boost * 2.2); A.boost *= Math.exp(-dt * 0.9);
+      A.spin += dt * 0.004;          // a real galaxy turns once in hundreds of millions of years: still, to us
       waves(now);
       flies(now, dt);
       // the butterfly: the ground lets it go (a ripple runs out along the land and it rises out of the horizon,
       // wings folded, opening as it lifts), then it falls toward the hole, slows, shrinks and fades at its edge
-      const T = 16, u = (t % T) / T, f = Math.max(0, (u - 0.14) / 0.86), kk = 3.4, p = (1 - Math.exp(-kk * f)) / (1 - Math.exp(-kk)), q = 1 - p;
+      const T = 16, u = (t % T) / T, f = Math.max(0, (u - 0.14) / 0.86), p = infall(f), q = 1 - p;
       const cyc = Math.floor(t / T);
       if (cyc !== A.cyc) { A.cyc = cyc; A.waves.push({ x: A.bx, y: A.horizon + 6, t0: now, r0: 0, v: 260, bw: 14, amp: 0.9, life: 2.4, flat: 3, rings: 3, gap: 46, ground: true }); }
       const rise = 1 - Math.pow(1 - Math.min(1, u / 0.1), 3), lift = (A.horizon - A.by) * (1 - rise);
@@ -993,6 +1002,7 @@ const POEMS = [
       flap += dt * Math.PI * 2 * 2.6 * (1 - 0.95 * p);
       A.wrap.style.transform = `translate(${(X - A.bx).toFixed(1)}px, ${(Y - A.by).toFixed(1)}px) scale(${s.toFixed(3)})`;
       A.wrap.style.opacity = o.toFixed(3);
+      redshift(A.wrap, p);
       const sx = (0.12 + (0.16 + 0.72 * Math.abs(Math.cos(flap))) * rise).toFixed(3);
       for (const cv of A.wings) cv.style.transform = `scaleX(${sx})`;
       // its dust, fading behind it
@@ -1054,6 +1064,10 @@ const POEMS = [
       A.dirty = next;
     }
     // a butterfly that leaves from a point and falls toward the nearest edge of the hole
+    // a fall seen from far away: from rest it speeds up, then near the edge of the shadow it seems to slow and
+    // never quite cross (its light takes longer and longer to climb out), and that light shifts red and dims
+    const infall = (f) => (1 - Math.exp(-3.4 * f * f)) / (1 - Math.exp(-3.4));
+    const redshift = (el, p) => { const z = Math.pow(p, 2.2); el.style.filter = z > 0.01 ? `hue-rotate(${(z * 150).toFixed(0)}deg) brightness(${(1 - z * 0.55).toFixed(2)})` : ""; };
     function release(x, y, sc) {
       if (A.flies.length > 5) A.flies.shift().el.remove();
       const n = A.wrap.offsetWidth, el = document.createElement("div");
@@ -1070,12 +1084,13 @@ const POEMS = [
     function flies(now, dt) {
       const tg = A.tg;
       A.flies = A.flies.filter((f) => {
-        const age = (now - f.t0) / 1000, u = Math.min(1, age / 9), p = (1 - Math.exp(-3.4 * u)) / (1 - Math.exp(-3.4)), q = 1 - p;
+        const age = (now - f.t0) / 1000, u = Math.min(1, age / 9), p = infall(u), q = 1 - p;
         const X = q * q * f.x + 2 * q * p * f.C[0] + p * p * f.E[0], Y = q * q * f.y + 2 * q * p * f.C[1] + p * p * f.E[1];
         const s = f.sc * (1 - 0.8 * p), o = Math.min(1, age / 0.3) * Math.min(1, (1 - p) / 0.25);
         f.flap += dt * Math.PI * 2 * 2.8 * (1 - 0.95 * p);
         f.el.style.transform = `translate(${(X - f.x).toFixed(1)}px, ${(Y - f.y).toFixed(1)}px) scale(${s.toFixed(3)})`;
         f.el.style.opacity = o.toFixed(3);
+        redshift(f.el, p);
         const sx = (0.28 + 0.72 * Math.abs(Math.cos(f.flap))).toFixed(3);
         for (const cv of f.wings) cv.style.transform = `scaleX(${sx})`;
         tg.fillStyle = `rgba(158,197,255,${(0.5 * o).toFixed(2)})`;
@@ -1100,13 +1115,10 @@ const POEMS = [
       const k = parseFloat(getComputedStyle(L.sky).scale) || 1, x = A.cx + (px - A.cx) / k, y = A.cy + (py - A.cy) / k;
       const big = e.pointerType === "touch" ? 1.5 : 1;          // fingers get a bigger target
       const now = performance.now();
-      const lx = (x - A.gx) * Math.cos(-A.rot) - (y - A.gy) * Math.sin(-A.rot), ly = ((x - A.gx) * Math.sin(-A.rot) + (y - A.gy) * Math.cos(-A.rot)) / 0.42;
-      const onGalaxy = Math.hypot(lx, ly) < A.gr * 1.1 * big;
       const onHole = Math.hypot(x - A.cx, y - A.cy) < A.R * 1.5 * big;
-      lock(px, py, onGalaxy || onHole);
+      lock(px, py, onHole);
       if (still) { if (onHole) A.extra += 7 * YR; return; }
-      if (onGalaxy) A.boost = 5;
-      else if (onHole) {
+      if (onHole) {
         A.extra += 7 * YR;
         A.clock.parentNode.classList.add("jump");
         setTimeout(() => A.clock.parentNode.classList.remove("jump"), 900);
@@ -1125,19 +1137,100 @@ const POEMS = [
     const span = (ms) => { const sec = Math.floor(ms / 1000); return sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m ${pad(sec % 60)}s` : `${Math.floor(sec / 3600)}h ${pad(Math.floor(sec / 60) % 60)}m`; };
     function clock(dt) {
       if (!note || !A) return;
-      aim = ptr ? Math.max(0.015, Math.min(1, (Math.hypot(ptr[0] - A.cx, ptr[1] - A.cy) / A.R - 1.05) / 3)) : 1;
+      aim = ptr ? Math.max(0.015, Math.sqrt(Math.max(0, 1 - A.R / 2.6 / Math.max(1, Math.hypot(ptr[0] - A.cx, ptr[1] - A.cy))))) : 1;
       dil += (aim - dil) * Math.min(1, dt * 2.5);
       // time passes here at the dilated rate only while you are here; away (scrolled off, tab hidden) it runs true
       const now = Date.now(), gone = now - real; real = now;
       here += gone > 250 ? gone : gone * dil;
       const d = new Date(here), behind = now - here;
-      const why = dil < 0.6 ? " · slowing, near the hole" : behind >= 1000 ? ` · ${span(behind)} lost near the hole` : "";
+      const why = dil < 0.9 ? " · slowing, near the hole" : behind >= 1000 ? ` · ${span(behind)} lost near the hole` : "";
       note.textContent = `time here ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(Math.floor(d.getSeconds()))}.${Math.floor(d.getMilliseconds() / 100)}${why}`;
-      note.classList.toggle("slow", dil < 0.6);
+      note.classList.toggle("slow", dil < 0.9);
     }
 
     const run = (on) => { cancelAnimationFrame(raf); raf = 0; last = 0; if (on && !still) raf = requestAnimationFrame(tick); };
     new IntersectionObserver(([e]) => run(e.isIntersecting)).observe(hero);
+
+    // the entry (2026-12-07, my ask: an entry as nonsensical as the place, with real physics): you are being
+    // received. First (once a session) an instrument line decodes at the hole: receiving, origin: unmapped,
+    // near the hole, light is late. Then the world arrives from the edges inward, its front a band of glyph
+    // static, and it slows as it nears the hole the way light really does there (coordinate speed c(1 - Rs/r)):
+    // the land and the far sky come first, the hole's surroundings last, and the shadow never arrives at all.
+    // The title decodes from noise as the front passes it. Any click, key or scroll finishes it at once
+    const entry = document.getElementById("entry");
+    let entering = !still && !!entry;
+    if (entering) { hero.classList.add("is-entering"); document.body.classList.add("is-entering"); }
+    else hero.classList.add("is-open");
+    function enter() {
+      const first = !sessionStorage.getItem("unmapped-entered");
+      sessionStorage.setItem("unmapped-entered", "1");
+      const log = entry.querySelector("p"), cv = entry.querySelector("canvas"), cg = cv.getContext("2d");
+      const h1 = hero.querySelector("h1"), name = h1.textContent;
+      h1.setAttribute("aria-label", name);
+      const noise = "·:;-=+*x%#01";
+      let r = 0, rEnd = 0, v0 = 0, phase = first ? 0 : 1, t0 = performance.now(), last = t0, titled = false, done = false;
+      const place = () => {
+        const b = hero.getBoundingClientRect();
+        entry.style.setProperty("--hx", `${(b.left + A.cx).toFixed(0)}px`); entry.style.setProperty("--hy", `${(b.top + A.cy).toFixed(0)}px`);
+        hero.style.setProperty("--hx", `${A.cx.toFixed(0)}px`); hero.style.setProperty("--hy", `${A.cy.toFixed(0)}px`);
+        const far = Math.max(...[[0, 0], [b.width, 0], [0, b.height], [b.width, b.height]].map(([x, y]) => Math.hypot(x - A.cx, y - A.cy)));
+        return far + 60;
+      };
+      const finish = () => {
+        if (done) return; done = true;
+        hero.classList.add("is-open"); hero.classList.remove("is-entering"); document.body.classList.remove("is-entering");
+        if (!titled) h1.textContent = name;
+        hero.style.removeProperty("--r");
+        entry.classList.add("gone"); setTimeout(() => entry.remove(), 700);
+        ["pointerdown", "keydown", "wheel", "touchstart"].forEach((e) => removeEventListener(e, finish));
+      };
+      ["pointerdown", "keydown", "wheel", "touchstart"].forEach((e) => addEventListener(e, finish, { passive: true }));
+      // the log: three lines, each decoding out of static where the hole will be
+      const lines = ["receiving", "origin: unmapped", "near the hole, light is late"];
+      if (first) lines.forEach((ln, i) => setTimeout(() => { if (!done) scramble(log, ln); }, 250 + i * 640));
+      const startFront = () => {
+        if (!A) { setTimeout(startFront, 60); return; }
+        phase = 1; t0 = performance.now(); last = t0;
+        r = place(); rEnd = A.R * 1.02;
+        // light's coordinate speed near a hole: c(1 - Rs/r), Rs = R / 2.6; v0 is set so the whole arrival takes ~2.6 s
+        v0 = (r - rEnd) / (first ? 2.4 : 1.5);
+        log.classList.add("out");
+      };
+      if (!first) startFront(); else setTimeout(() => { if (!done) startFront(); }, 250 + lines.length * 640 + 250);
+      const hb = () => h1.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+      const step = (now) => {
+        if (done) return;
+        requestAnimationFrame(step);
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const W2 = cv.clientWidth, H2 = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+        if (cv.width !== Math.round(W2 * dpr)) { cv.width = Math.round(W2 * dpr); cv.height = Math.round(H2 * dpr); }
+        cg.setTransform(dpr, 0, 0, dpr, 0, 0); cg.clearRect(0, 0, W2, H2);
+        if (phase < 1) return;
+        const Rs = A.R / 2.6, ease = Math.min(1, (now - t0) / 450);
+        r -= v0 * (1 - Rs / r) * ease * dt * 1.35;
+        if (r <= rEnd) { r = rEnd; finish(); return; }
+        hero.style.setProperty("--r", `${r.toFixed(1)}px`);
+        // the front: static where the world is arriving, thickest at the front and thinning outward
+        const b = hero.getBoundingClientRect(), hx = b.left + A.cx, hy = b.top + A.cy, bw = 22 + 0.04 * r;
+        cg.font = `500 11px ${SIGNAL.MONO}`; cg.textAlign = "center"; cg.textBaseline = "middle";
+        const n = Math.min(1800, Math.round(r * 2.4));
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * TAU, k = Math.pow(Math.random(), 1.8), rr = r + k * bw;
+          const x = hx + Math.cos(a) * rr, y = hy + Math.sin(a) * rr;
+          if (x < -10 || y < -10 || x > W2 + 10 || y > H2 + 10) continue;
+          cg.fillStyle = `rgba(233,230,223,${((1 - k) * 0.85).toFixed(2)})`;
+          cg.fillText(noise[(Math.random() * noise.length) | 0], x, y);
+        }
+        // the title decodes as the front passes it
+        if (!titled) {
+          const t = hb(), d = Math.hypot(t.left + t.width * 0.5 - hx, t.top + t.height * 0.5 - hy);
+          if (r < d) { titled = true; hero.classList.add("is-open"); scramble(h1, name); }
+        }
+      };
+      requestAnimationFrame(step);
+    }
+    const TAU = Math.PI * 2;
+    if (entering) enter();
 
     let W = 0, H = 0;
     const build = () => {
