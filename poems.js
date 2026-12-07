@@ -639,16 +639,24 @@ const POEMS = [
     addEventListener("resize", go);
   }
 
-  // ---- poems.html, the hero: UNMAPPED (was ELSEWHERE), where nothing has to make sense, the way space doesn't. Gravity and
-  // scale are optional: the land hangs from the top of the sky with a tree growing down out of it, a small moon
-  // has a ladder leaning on it that reaches down to nothing, a staircase climbs out of the dark and stops in
-  // mid-air, light falls upward, and a butterfly of light is bigger than the moon (the only colour). The
-  // instruments still try: tracking boxes read out coordinates and a measurement that can't be one.
+  // ---- poems.html, the hero: UNMAPPED, shot the way a Christopher Nolan film would be (my ask, 2026-12-07):
+  // one image at an impossible scale. A black hole hangs over the land, its disk of light bent up over the top
+  // and under the bottom of the dark; the land runs to the horizon and the far city folds up overhead, hanging
+  // upside down from the sky; one small person stands on the ground looking up, and beside their raised hand a
+  // blue butterfly of light (the only colour) is leaving: something never said. Time runs slower here.
+  // The instruments still try: tracking boxes read out coordinates and a measurement that can't be one.
   // All drawn in code, printed as glyphs by signal.js. Still: no parallax here (my ask, 2026-12-07).
   function elsewhere() {
     const hero = document.getElementById("gate");
     const L = {};
     hero.querySelectorAll(".gl").forEach((el) => { L[el.dataset.layer] = el; });
+    // the point of the page: say plainly, in the first view, that there are poems below and what they are
+    const inside = document.getElementById("inside");
+    if (inside) {
+      const say = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][POEMS.length] || POEMS.length;
+      inside.innerHTML = `<a class="inside-k" href="#poems-top">${say} poem${POEMS.length === 1 ? "" : "s"} below <span aria-hidden="true">↓</span></a>` +
+        POEMS.map((p) => `<a href="poem.html#${p.slug}">${p.title}</a>`).join('<span class="inside-dot" aria-hidden="true">·</span>');
+    }
 
     function scene() {
       const W = hero.clientWidth, H = hero.clientHeight;
@@ -656,127 +664,150 @@ const POEMS = [
       const rand = SIGNAL.rng(20261207);
       const cell = phone ? 4 : 5;
       const src = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); return [c, g]; };
-      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
-      // where things are
-      const P = phone ? {
-        moon: [W * 0.8, H * 0.25, H * 0.034], ladder: [W * 0.93, H * 0.4],
-        tree: W * 0.2, stairs: null,
-        bfly: [W * 0.5, H * 0.46, W * 0.5],
-      } : {
-        moon: [W * 0.2, H * 0.4, H * 0.055], ladder: [W * 0.12, H * 0.64],
-        tree: W * 0.37, stairs: [W * 0.4, H * 0.88, W * 0.53, H * 0.48, 12],
-        bfly: [W * 0.7, H * 0.43, Math.min(H * 0.54, W * 0.36)],
-      };
+      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly, .one").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
+      const TAU = Math.PI * 2;
 
-      // stars, everywhere, including below the land
+      // the frame: where the black hole hangs, where the horizon is, where the one person stands
+      const cx = phone ? W * 0.56 : W * 0.6, cy = phone ? H * 0.185 : H * 0.32;
+      const R = phone ? W * 0.16 : H * 0.15;
+      const horizon = phone ? H * 0.33 : H * 0.64;
+      const fx = phone ? W * 0.3 : W * 0.6, feet = phone ? H * 0.45 : H * 0.78, fh = phone ? 70 : 120;
+
+      // stars
       {
         const dpr = Math.min(2, devicePixelRatio || 1);
-        const c = document.createElement("canvas");
-        c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-        const g = c.getContext("2d");
-        g.scale(dpr, dpr);
-        g.font = `400 9px ${SIGNAL.MONO}`;
-        for (let i = 0, n = Math.round(W * H / 2400); i < n; i++) {
-          const x = rand() * W, y = rand() * H, b = Math.pow(rand(), 3);
-          g.fillStyle = `rgba(233,230,223,${(0.12 + b * 0.75).toFixed(2)})`;
-          if (b > 0.82) g.fillText("+", x, y); else g.fillRect(x, y, b > 0.4 ? 1.5 : 1, b > 0.4 ? 1.5 : 1);
+        const s = document.createElement("canvas");
+        s.width = Math.round(W * dpr); s.height = Math.round(H * dpr);
+        const sg = s.getContext("2d");
+        sg.scale(dpr, dpr);
+        sg.font = `400 9px ${SIGNAL.MONO}`;
+        for (let i = 0, n = Math.round(W * H / 2200); i < n; i++) {
+          const x = rand() * W, y = rand() * horizon, b = Math.pow(rand(), 3);
+          // light bends round the hole: no stars inside its shadow
+          if (Math.hypot(x - cx, y - cy) < R * 1.15) continue;
+          sg.fillStyle = `rgba(233,230,223,${(0.1 + b * 0.75).toFixed(2)})`;
+          if (b > 0.88) sg.fillText("+", x, y); else sg.fillRect(x, y, b > 0.45 ? 1.5 : 1, b > 0.45 ? 1.5 : 1);
         }
-        put(L.stars, c);
+        put(L.stars, s);
       }
 
-      // the impossible things, in white glyphs
       const [c, g] = src(W, H);
+      g.lineCap = "round"; g.lineJoin = "round";
       g.globalCompositeOperation = "lighter";
-      g.lineCap = "round";
+      const glow = (x, y, rx, ry, a, rot = 0) => {
+        g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, ry / rx);
+        const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+        rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+      };
+      // the side of the disk turning toward us is brighter (left), the side turning away dimmer
+      const beam = (x) => 1.25 - 0.55 * Math.max(-1, Math.min(1, (x - cx) / (R * 3)));
 
-      // light that falls upward: thin curtains rising out of the dark, brightest where they begin
-      for (let i = 0; i < (phone ? 12 : 26); i++) {
-        const x = rand() * W, y0 = H * (0.82 + rand() * 0.2), len = H * (0.18 + rand() * 0.42), w = 1 + rand() * (phone ? 5 : 9);
-        const lg = g.createLinearGradient(0, y0, 0, y0 - len);
-        lg.addColorStop(0, `rgba(255,255,255,${(0.12 + rand() * 0.22).toFixed(2)})`); lg.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = lg;
-        g.fillRect(x, y0 - len, w, len);
-      }
-
-      // the land, hanging from the top of the sky: dunes upside down, lit along their lower edges
-      const crest = (k, x) => H * (phone ? 0.15 : 0.21) - k * H * 0.032 + Math.sin(x / W * (1.4 + k * 0.6) * Math.PI + k * 2.1) * H * (0.03 + k * 0.006) + Math.sin(x / W * 6.1 + k) * H * 0.01;
-      for (let k = 3; k >= 0; k--) {
-        g.globalCompositeOperation = "source-over";
-        g.fillStyle = "#000";
-        g.beginPath(); g.moveTo(0, 0);
-        for (let x = 0; x <= W; x += 8) g.lineTo(x, crest(k, x));
-        g.lineTo(W, 0); g.closePath(); g.fill();
-        g.globalCompositeOperation = "lighter";
-        g.lineWidth = Math.max(2, H * 0.005);
-        const lit = 0.9 + (3 - k) * 0.1;
-        for (let j = 0; j < 12; j++) {
-          g.strokeStyle = `rgba(255,255,255,${(lit * 0.5 * Math.exp(-j / 2.8)).toFixed(3)})`;
-          g.beginPath();
-          for (let x = 0; x <= W; x += 8) { const y = crest(k, x) - j * H * 0.005; x ? g.lineTo(x, y) : g.moveTo(x, y); }
-          g.stroke();
-        }
-      }
-      // a tree growing down out of it
+      // the far city, folded up over the sky and hanging upside down
       {
-        const tx = P.tree, ty = crest(0, P.tree) - 2, th = H * 0.1;
-        g.strokeStyle = "rgba(255,255,255,1)"; g.lineWidth = Math.max(3, th * 0.09);
-        g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + th * 0.08, ty + th * 0.5, tx - th * 0.04, ty + th); g.stroke();
-        for (let i = 0; i < 420; i++) {
-          const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * th * 0.55;
-          const x = tx - th * 0.04 + Math.cos(a) * r * 1.2, y = ty + th * 1.35 + Math.sin(a) * r * 0.8;
-          g.fillStyle = `rgba(255,255,255,${(0.35 + rand() * 0.55).toFixed(2)})`;
-          g.fillRect(x, y, 3.5, 3.5);
+        const band = phone ? H * 0.08 : H * 0.19;
+        // its streets: a grid seen from below, running away to its own horizon
+        g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 2.5;
+        for (let i = 1; i < 7; i++) { const y = band * Math.pow(i / 7, 1.8); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+        for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(cx + i * W * 0.025, band); g.lineTo(cx + i * W * 0.1, 0); g.stroke(); }
+        // its buildings hang down toward us, shorter where the hole's light is
+        for (let x = -10; x < W + 10;) {
+          const w = (phone ? 10 : 18) + rand() * (phone ? 22 : 44);
+          const near = Math.abs(x + w / 2 - cx) < R * 2 ? 0.45 : 1;
+          const h = band * (0.35 + rand() * 0.9) * near;
+          g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(x, 0, w - 3, h);
+          g.fillStyle = "rgba(255,255,255,.95)";
+          for (let wy = 5; wy < h - 4; wy += 7) for (let wx = x + 3; wx < x + w - 6; wx += 6) if (rand() > 0.55) g.fillRect(wx, wy, 2, 3);
+          x += w + rand() * 8;
         }
       }
 
-      // a small moon, lit from the side, with a ladder leaning on it that reaches down to nothing
+      // the black hole. First the back of its disk, bent by gravity over the top and under the bottom
+      for (let i = 0; i < 26000; i++) {
+        const th = rand() * TAU, top = Math.sin(th) < 0;
+        const r = R * (1.06 + Math.pow(rand(), 2.2) * (top ? 0.75 : 0.32));
+        const x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r * (top ? 1.02 : 0.94);
+        const a = (top ? 0.42 : 0.26) * (1.35 - (r / R - 1.06)) * beam(x) * rand();
+        g.fillStyle = `rgba(255,255,255,${Math.max(0, a).toFixed(3)})`;
+        g.fillRect(x, y, 1.6, 1.6);
+      }
+      glow(cx, cy - R * 0.3, R * 1.9, R * 1.3, 0.13);
+      // the shadow itself: nothing, perfectly round
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = "#000"; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
+      g.globalCompositeOperation = "lighter";
+      // the photon ring: light that went all the way round
+      g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = Math.max(2, R * 0.03);
+      g.beginPath(); g.arc(cx, cy, R * 1.015, 0, TAU); g.stroke();
+      // then the front of the disk: a thin bright band across the dark, brightest close in
+      const tilt = 0.085;
+      for (let i = 0; i < 30000; i++) {
+        const ph = rand() * TAU, rho = R * (1.25 + Math.pow(rand(), 1.6) * 2.4);
+        const x = cx + Math.cos(ph) * rho, y = cy + Math.sin(ph) * rho * tilt;
+        // the part of the ring behind the hole is hidden by it
+        if (Math.sin(ph) < 0 && Math.abs(x - cx) < R) continue;
+        const a = Math.min(1, Math.pow(R * 1.25 / rho, 1.6)) * 0.55 * beam(x) * (0.4 + rand() * 0.6);
+        g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+        g.fillRect(x, y, 1.8, 1.4);
+      }
+      g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = Math.max(1.5, R * 0.022);
+      g.beginPath(); g.ellipse(cx, cy, R * 1.45, R * 1.45 * tilt, 0, 0, Math.PI); g.stroke();
+
+      // the land: a grid running to the horizon, faint where it is far
       {
-        const [mx, my, mr] = P.moon;
-        const rg = g.createRadialGradient(mx - mr * 0.45, my - mr * 0.4, mr * 0.1, mx, my, mr * 1.05);
-        rg.addColorStop(0, "rgba(255,255,255,.95)"); rg.addColorStop(0.7, "rgba(255,255,255,.55)"); rg.addColorStop(1, "rgba(255,255,255,.12)");
-        g.fillStyle = rg; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
-        g.globalCompositeOperation = "source-over";
-        g.fillStyle = "rgba(0,0,0,.35)";
-        [[0.3, 0.2, 0.22], [-0.25, 0.35, 0.14], [0.1, -0.35, 0.12]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, r * mr, 0, Math.PI * 2); g.fill(); });
-        g.globalCompositeOperation = "lighter";
-        const [lx, ly] = P.ladder;
-        const top = [mx - mr * 0.55, my + mr * 0.7];
-        const along = [lx - top[0], ly - top[1]], len = Math.hypot(...along), nx = -along[1] / len, ny = along[0] / len, gap = mr * 0.42;
-        const rail = (s) => {
-          const lg = g.createLinearGradient(top[0], top[1], lx, ly);
-          lg.addColorStop(0, "rgba(255,255,255,1)"); lg.addColorStop(1, "rgba(255,255,255,.05)");
-          g.strokeStyle = lg; g.lineWidth = Math.max(4, mr * 0.12);
-          g.beginPath(); g.moveTo(top[0] + nx * gap * s, top[1] + ny * gap * s); g.lineTo(lx + nx * gap * s, ly + ny * gap * s); g.stroke();
-        };
-        rail(-0.5); rail(0.5);
-        for (let t = 0.06; t < 0.92; t += 0.09) {
-          const x = top[0] + along[0] * t, y = top[1] + along[1] * t;
-          g.strokeStyle = `rgba(255,255,255,${(0.95 * (1 - t * 0.85)).toFixed(2)})`;
-          g.beginPath(); g.moveTo(x - nx * gap * 0.5, y - ny * gap * 0.5); g.lineTo(x + nx * gap * 0.5, y + ny * gap * 0.5); g.stroke();
+        for (let i = 1; i <= 12; i++) {
+          const k = Math.pow(i / 12, 2.1), y = horizon + (H - horizon) * k;
+          g.strokeStyle = `rgba(255,255,255,${(0.3 + k * 0.5).toFixed(2)})`; g.lineWidth = 2 + k * 5;
+          g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+        }
+        const lg = g.createLinearGradient(0, horizon, 0, H);
+        lg.addColorStop(0, "rgba(255,255,255,.15)"); lg.addColorStop(1, "rgba(255,255,255,.7)");
+        g.strokeStyle = lg; g.lineWidth = 3;
+        for (let i = -16; i <= 16; i++) { g.beginPath(); g.moveTo(cx + i * W * 0.012, horizon); g.lineTo(cx + i * W * 0.16, H); g.stroke(); }
+        // the horizon line, and the disk's light lying on the ground under it
+        g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(0, horizon); g.lineTo(W, horizon); g.stroke();
+        glow(cx, horizon + (H - horizon) * 0.08, R * 3.2, (H - horizon) * 0.12, 0.16);
+        // the ground gives way to the words: it fades out under the title and under the way in
+        if (!phone) {
+          g.save(); g.globalCompositeOperation = "destination-out";
+          const m = g.createLinearGradient(0, 0, W, 0);
+          m.addColorStop(0, "rgba(0,0,0,.9)"); m.addColorStop(0.44, "rgba(0,0,0,0)"); m.addColorStop(0.74, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,.8)");
+          g.fillStyle = m; g.fillRect(0, horizon + 4, W, H - horizon); g.restore();
         }
       }
+      // the faintest haze, so the dark has depth
+      for (let i = 0; i < 10; i++) glow(rand() * W, horizon * (0.3 + rand() * 0.7), W * (0.06 + rand() * 0.1), H * (0.03 + rand() * 0.05), (0.015 + rand() * 0.03).toFixed(3), rand() * Math.PI);
+      put(L.sky, SIGNAL.ascii(c, { w: W, h: H, cell, gamma: 0.9, gain: 1.2, floor: 0.05, fray: 0.45, shift: 8, seed: 57, block: 0.975 }));
 
-      // a staircase climbing out of the dark and stopping in mid-air (not on phones: no room above the words)
-      if (P.stairs) {
-        const [x0, y0, x1, y1, n] = P.stairs;
-        const sw = (x1 - x0) / n, sh = (y0 - y1) / n;
-        for (let i = 0; i < n; i++) {
-          const x = x0 + i * sw, y = y0 - (i + 1) * sh, a = 0.8 * (1 - i / n) + 0.25;
-          g.fillStyle = `rgba(255,255,255,${(a * 0.42).toFixed(3)})`;
-          g.fillRect(x, y, sw * 2.2, sh);
-          g.fillStyle = `rgba(255,255,255,${Math.min(1, a * 1.3).toFixed(3)})`;
-          g.fillRect(x, y, sw * 2.2, Math.max(4, sh * 0.28));
-        }
+      // the one person, small, standing on the ground, back to us, one hand raised to what is leaving
+      const hand = [fx + fh * 0.26, feet - fh * 1.08];
+      {
+        const n = Math.round(fh * 1.5), [pc, pg] = src(n, n);
+        const s = fh / 100, ox = n / 2, oy = n - 4;
+        const P = (x, y) => [ox + x * s, oy - (100 - y) * s];
+        pg.fillStyle = "#fff"; pg.strokeStyle = "#fff"; pg.lineCap = "round";
+        pg.beginPath(); pg.arc(...P(0, 9), 7 * s, 0, TAU); pg.fill();
+        pg.beginPath(); pg.moveTo(...P(-11, 18)); pg.lineTo(...P(11, 18)); pg.lineTo(...P(13, 62)); pg.lineTo(...P(-13, 62)); pg.closePath(); pg.fill();
+        pg.lineWidth = 8 * s;
+        pg.beginPath(); pg.moveTo(...P(-4, 55)); pg.lineTo(...P(-5, 99)); pg.stroke();
+        pg.beginPath(); pg.moveTo(...P(4, 55)); pg.lineTo(...P(5, 99)); pg.stroke();
+        pg.lineWidth = 6 * s;
+        pg.beginPath(); pg.moveTo(...P(-10, 22)); pg.lineTo(...P(-14, 54)); pg.stroke();
+        pg.beginPath(); pg.moveTo(...P(10, 22)); pg.lineTo(...P(18, 6)); pg.lineTo(...P(26, -8)); pg.stroke();
+        const one = SIGNAL.ascii(pc, { w: n, h: n, cell: 3, gamma: 1, gain: 1, floor: 0.2, fray: 0.15, shift: 0, block: 0.9, seed: 33 });
+        one.classList.add("one");
+        Object.assign(one.style, { left: `${48 + fx - n / 2}px`, top: `${feet - n + 4}px`, width: `${n}px`, height: `${n}px` });
+        L.sky.appendChild(one);
       }
-      put(L.sky, SIGNAL.ascii(c, { w: W, h: H, cell, gamma: 0.9, gain: 1.1, floor: 0.05, fray: 0.5, shift: 9, seed: 57, block: 0.985 }));
 
-      // the butterfly of light, bigger than the moon: blue wings, a white body
-      const [bx, by, bs] = P.bfly;
+      // the butterfly of light, just leaving the raised hand: blue wings, a white body
+      const bs = phone ? 76 : 132, bx = hand[0] + bs * 0.72, by = hand[1] - bs * (phone ? 0.05 : 0.3);
       {
         const n = Math.round(bs);
         const [bc, bg] = src(n, n);
         butterfly(bg, n);
-        const o = { w: n, h: n, cell: phone ? 3 : 4, fray: 0.4, shift: 4 };
+        const o = { w: n, h: n, cell: 3, fray: 0.3, shift: 1 };
         const wings = SIGNAL.ascii(bc, { ...o, color: "158,197,255", gamma: 0.75, gain: 1.2, floor: 0.06, block: 0.999, seed: 91 });
         const core = SIGNAL.ascii(bc, { ...o, color: "246,250,255", gamma: 2.4, gain: 1.15, floor: 0.32, block: 0.9, fray: 0.2, shift: 0, seed: 92 });
         const wrap = document.createElement("div");
@@ -786,43 +817,39 @@ const POEMS = [
         L.sky.appendChild(wrap);
       }
 
-      // near dust: a few big out-of-focus specks
+      // near dust
       {
         const dpr = Math.min(2, devicePixelRatio || 1);
         const d = document.createElement("canvas");
         d.width = Math.round(W * dpr); d.height = Math.round(H * dpr);
         const dg = d.getContext("2d");
         dg.scale(dpr, dpr);
-        for (let i = 0; i < (phone ? 12 : 22); i++) {
+        for (let i = 0; i < (phone ? 10 : 18); i++) {
           const x = rand() * W, y = H * (0.25 + rand() * 0.75), r = 1 + rand() * 3.5;
           const rg = dg.createRadialGradient(x, y, 0, x, y, r * 3);
           rg.addColorStop(0, `rgba(233,230,223,${(0.18 + rand() * 0.3).toFixed(2)})`); rg.addColorStop(1, "rgba(233,230,223,0)");
-          dg.fillStyle = rg; dg.beginPath(); dg.arc(x, y, r * 3, 0, Math.PI * 2); dg.fill();
+          dg.fillStyle = rg; dg.beginPath(); dg.arc(x, y, r * 3, 0, TAU); dg.fill();
         }
         put(L.near, d);
       }
 
-      // the instruments, trying anyway: a box on each thing, its coordinates, and a measurement that can't be one
+      // the instruments, trying anyway
       const tag = (x, y, w, h, say, cls = "") => {
         const l = x - w / 2, t = y - h / 2;
         return `<g class="box ${cls}"><rect x="${l.toFixed(1)}" y="${t.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/>` +
           (say ? `<text x="${l.toFixed(1)}" y="${(t - 20).toFixed(1)}">x: ${pad(x, 4)} y: ${pad(y, 4)}<tspan x="${l.toFixed(1)}" dy="13">${say}</tspan></text>` : "") + "</g>";
       };
-      const [mx, my, mr] = P.moon, [sx0, sy0, sx1, sy1] = P.stairs || [];
-      const treeY = crest(0, P.tree) + H * 0.125;
-      // the butterfly's dust, still hanging where it flew
+      // the butterfly's dust, a trail from the hand
       let dust = "";
-      for (let i = 0; i < 40; i++) {
-        const t = rand(), x = bx - bs * (0.3 + t * 0.9) + (rand() - 0.5) * 30, y = by + Math.sin(t * 5) * bs * 0.18 + bs * 0.12 + (rand() - 0.5) * 30;
-        dust += `<circle class="dust" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + rand() * 1.3).toFixed(2)}" opacity="${((1 - t) * (0.3 + rand() * 0.6)).toFixed(2)}"/>`;
+      for (let i = 0; i < 26; i++) {
+        const t = rand(), x = hand[0] + (bx - hand[0]) * t + (rand() - 0.5) * bs * 0.3, y = hand[1] + (by - hand[1]) * t + (rand() - 0.5) * bs * 0.3;
+        dust += `<circle class="dust" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + rand() * 1.1).toFixed(2)}" opacity="${(0.25 + rand() * 0.6).toFixed(2)}"/>`;
       }
       L.sky.querySelector(".hud")?.remove();
       L.sky.insertAdjacentHTML("beforeend", `<svg class="hud" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dust}` +
-        tag(bx, by, bs * 0.8, bs * 0.72, "size: bigger than the moon", "accent") +
-        tag(bx + bs * 0.2, by - bs * 0.36, bs * 0.12, bs * 0.12, "", "accent") +
-        tag(mx, my, mr * 2.8, mr * 2.8, "distance: two sleeps") +
-        tag(P.tree - H * 0.004, treeY, H * (phone ? 0.11 : 0.16), H * (phone ? 0.12 : 0.17), "gravity: optional") +
-        (phone ? "" : tag(sx1 + (sx1 - sx0) * 0.05, sy1 + H * 0.04, W * 0.07, H * 0.11, "leads: up, mostly")) +
+        tag(cx, cy, R * 2.3, R * 2.3, "1 hour here: a childhood out there") +
+        tag(bx, by, bs * 1.1, bs * 1.05, "status: unsaid", "accent") +
+        tag(fx, feet - fh / 2, fh * 0.7, fh * 1.15, "population: one", phone ? "below" : "") +
         "</svg>");
     }
 
@@ -870,9 +897,9 @@ const POEMS = [
     }
 
 
-    let W = 0;
-    const build = () => { W = hero.clientWidth; scene(); hero.classList.add("is-ready"); };
+    let W = 0, H = 0;
+    const build = () => { W = hero.clientWidth; H = hero.clientHeight; scene(); hero.classList.add("is-ready"); };
     SIGNAL.ready().then(build);
-    addEventListener("resize", () => { if (Math.abs(hero.clientWidth - W) > 40) { clearTimeout(build.t); build.t = setTimeout(build, 250); } });
+    addEventListener("resize", () => { if (Math.abs(hero.clientWidth - W) > 40 || Math.abs(hero.clientHeight - H) > 40) { clearTimeout(build.t); build.t = setTimeout(build, 250); } });
   }
 })();
