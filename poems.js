@@ -762,53 +762,20 @@ const POEMS = [
         }
       }
 
-      // the black hole, expanded after my reference (2026-12-07): a long tilted disk of streaming filaments,
-      // the side turning toward us (lower right) brighter, thin crisp rings of bent light hugging a clean
-      // round shadow; the land is in front, so nothing of it shows below the horizon
-      const TILT = 0, FLAT = 0.2, ct = Math.cos(TILT), st = Math.sin(TILT);
-      const onDisk = (rho, ph) => { const u = Math.cos(ph) * rho, v = Math.sin(ph) * rho * FLAT; return [cx + u * ct - v * st, cy + u * st + v * ct]; };
-      const strands = (front, count, r0, r1, bright) => {
-        for (let i = 0; i < count; i++) {
-          const rho = R * (r0 + Math.pow(rand(), 1.7) * (r1 - r0));
-          const ph0 = (front ? 0 : Math.PI) + rand() * Math.PI, len = (0.08 + rand() * 0.4) * (1.6 * R / rho + 0.3);
-          const near = Math.min(1, Math.pow(1.6 * R / rho, 1.3)), dop = 0.5 + 0.5 * Math.cos(ph0 + len / 2);
-          const a = Math.max(0.12, near) * (0.4 + 0.6 * dop) * (0.35 + rand() * 0.65) * bright;
-          g.strokeStyle = `rgba(255,255,255,${Math.min(1, a).toFixed(3)})`;
-          g.lineWidth = 1.8 + rand() * 2.6 * Math.min(1.6, 1.6 * R / rho);
-          const wob = rand() * 9;
-          g.beginPath();
-          for (let k = 0; k <= 10; k++) {
-            const ph = ph0 + len * k / 10, [x, y] = onDisk(rho * (1 + Math.sin(k * 0.9 + wob) * 0.018), ph);
-            k ? g.lineTo(x, y) : g.moveTo(x, y);
-          }
-          g.stroke();
-        }
+      // the black hole as a vortex (2026-12-07, after my reference): star dust streams in spirals down a funnel
+      // that opens up and to the left and narrows to a throat of white light, where the butterflies go. It is
+      // not drawn here: each glyph cell works out its own light from the spiral (vortex() below), so the arms
+      // stay crisp in glyphs and can flow inward live
+      const SQ = 0.5, SPIN = 0.75, ARMS = 7;
+      const vortex = (x, y) => {
+        // which ring of the funnel this point is on: each ring sits further up and left the wider it is
+        let u = x - cx, v = (y - cy) / SQ, rho = Math.hypot(u, v);
+        for (let n = 0; n < 3; n++) { const d = Math.max(0, rho - R * 0.4); u = x - (cx - d * 0.5); v = (y - (cy - d * 0.26)) / SQ; rho = Math.hypot(u, v); }
+        return [rho / R, Math.atan2(v, u)];
       };
-      g.save(); g.beginPath(); g.rect(0, 0, W, horizon); g.clip();
-      // the back of the disk, behind the hole
-      glow(cx, cy, R * 6.2, R * 6.2 * FLAT * 1.4, 0.2, TILT);
-      strands(false, phone ? 700 : 1300, 1.15, 6.4, 0.75);
-      // light from behind it, bent round: thin rings hugging the shadow, bright on the side turning to us
-      for (let k = 0; k < 16; k++) {
-        const r = R * (1.03 + k * 0.024 + rand() * 0.012), a0 = -1.95 + rand() * 0.5, a1 = 2.1 - rand() * 0.6;
-        g.strokeStyle = `rgba(255,255,255,${((0.85 - k * 0.04) * (0.6 + rand() * 0.4)).toFixed(3)})`; g.lineWidth = 2 + rand() * 1.6;
-        g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
-        g.strokeStyle = `rgba(255,255,255,${(0.3 - k * 0.015).toFixed(3)})`;
-        g.beginPath(); g.arc(cx, cy, r, a1 + 0.2, a0 + TAU - 0.2); g.stroke();
-      }
-      glow(...onDisk(R * 1.5, Math.PI + 0.35), R * 0.9, R * 0.45, 0.22, TILT);
-      // the shadow itself: nothing, perfectly round
-      g.globalCompositeOperation = "source-over";
-      g.fillStyle = "#000"; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
-      g.globalCompositeOperation = "lighter";
-      // the photon ring: light that went all the way round
-      g.strokeStyle = "rgba(255,255,255,1)"; g.lineWidth = Math.max(5, R * 0.05);
-      g.beginPath(); g.arc(cx, cy, R * 1.03, 0, TAU); g.stroke();
-      // the front of the disk, across the hole, and its hottest knot just outside it on the bright side
-      strands(true, phone ? 900 : 1700, 1.15, 6.4, 1);
-      strands(true, phone ? 160 : 320, 1.2, 2.3, 1.2);
-      glow(...onDisk(R * 1.7, 0.55), R * 1.1, R * 0.5, 0.28, TILT);
-      g.restore();
+      const arm = (psi) => Math.pow(0.5 + 0.5 * Math.cos(ARMS * psi + 1.7 * Math.sin(3 * psi)), 2);
+      const fall = (rr) => Math.min(1, Math.pow(1.5 / Math.max(rr, 0.01), 0.6)) * Math.min(1, Math.max(0, (7.2 - rr) / 2.5));
+      glow(cx, cy, R * 0.55, R * 0.55 * SQ, 0.5);
       // the land: a grid running to the horizon, faint where it is far
       {
         for (let i = 1; i <= 12; i++) {
@@ -841,20 +808,23 @@ const POEMS = [
       const G = sky.grid, disk = [], rest = [], gal = [];
       const gc = Math.cos(-rot), gs = Math.sin(-rot);
       for (let r = 0; r < G.rows; r++) for (let k = 0; k < G.cols; k++) {
-        let l = G.L[r * G.cols + k];
+        const l = G.L[r * G.cols + k];
         const x = (k + 0.5) * G.cw, y = (r + 0.5) * G.ch, d = Math.hypot(x - cx, y - cy) / R;
-        // the photon ring is too fine to survive the glyphs, so it is printed outright: one clean ring of
-        // cells round the shadow, the sharpest thing on the page
-        const rv = -(x - cx) * st + (y - cy) * ct;
-        // (not where the front of the disk crosses in front of it)
-        if (Math.abs(d - 1.035) * R < G.ch * 0.6 && y < horizon && (rv < 0 || rv > R * 0.42)) { l = 1; G.L[r * G.cols + k] = 1; SIGNAL.cell(sky, k, r, 1); continue; }
-        if (l < 0) continue;
         // the far galaxy's cells: its arms can turn
         const lx = (x - gx) * gc - (y - gy) * gs, ly = ((x - gx) * gs + (y - gy) * gc) / 0.42, dg = Math.hypot(lx, ly) / gr;
-        if (dg < 1.15) { gal.push([k, r, l, Math.atan2(ly, lx), dg]); continue; }
-        const du = (x - cx) * ct + (y - cy) * st, dv = -(x - cx) * st + (y - cy) * ct;
-        if (d > 0.98 && d < 1.45) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3]);
-        else if (Math.abs(du) < R * 6.6 && Math.abs(dv) < Math.max(R * 0.3, Math.abs(du) * FLAT * 1.15)) disk.push([k, r, l, du / R * 1.6]);
+        if (l >= 0 && dg < 1.15) { gal.push([k, r, l, Math.atan2(ly, lx), dg]); continue; }
+        // the vortex's cells: light from the spiral, with a grain of its own per cell
+        if (y < horizon - G.ch) {
+          const [rr, phi] = vortex(x, y), f = fall(rr);
+          if (f > 0.05) {
+            const psi = phi + SPIN * Math.log(Math.max(0.05, rr)), grain = 0.35 + 0.65 * Math.sqrt(rand());
+            const hot = rr < 0.6 ? 1 : 0;
+            disk.push([k, r, f * grain, psi, hot]);
+            SIGNAL.cell(sky, k, r, hot ? 1 : Math.min(1, f * grain * (1.3 * arm(psi) - 0.08)));
+            continue;
+          }
+        }
+        if (l < 0) continue;
         else rest.push([k, r, l, Math.max(0, Math.min(1, (d - 1.4) / 4))]);
       }
       const trail = document.createElement("canvas");
@@ -903,7 +873,7 @@ const POEMS = [
       Object.assign(trail.style, { top: "0px", width: `${trail.width}px`, height: `${trail.height}px` });
       A = { sky, disk, rest, trail, tg: trail.getContext("2d"), wrap: L.sky.querySelector(".bfly"), wings: [...L.sky.querySelectorAll(".bfly canvas")],
         bx, by, bs, C, E, cx, cy, tx0, ty0, clock: hud.querySelector(".clock text"), track: hud.querySelector(".track"), t0: performance.now(),
-        R, W, H, horizon, fx, feet, fh, hand, cyc: -1, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
+        R, W, H, horizon, fx, feet, fh, hand, cyc: -1, arm, gx, gy, gr, rot, gal, spin: 0, boost: 0, extra: 0, flies: [], waves: [], dirty: new Map() };
     }
 
 
@@ -964,9 +934,10 @@ const POEMS = [
       if (frame % 3 === 0) {
         // the disk, half its cells each frame
         const D = A.disk;
-        for (let i = (frame / 3) % 2; i < D.length; i += 2) {
-          const [k, r, l, ph] = D[i];
-          SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.6 + 0.55 * (0.5 + 0.5 * Math.sin(ph - t * 1.5)))));
+        // the vortex, a third of its cells each time: the arms wind inward toward the throat
+        for (let i = (frame / 3) % 3; i < D.length; i += 3) {
+          const [k, r, l, psi, hot] = D[i];
+          SIGNAL.cell(A.sky, k, r, hot ? 0.9 + 0.1 * Math.random() : Math.min(1, l * (1.3 * A.arm(psi + t * 0.32) - 0.08)));
         }
         // the far galaxy: its arms turn, barely, unless a tap set it spinning
         for (const [k, r, l, th, dg] of A.gal) SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.55 + 0.6 * (0.5 + 0.5 * Math.sin(2 * th - 9 * dg + A.spin))) * (1 + A.boost * 0.08 * (1 - dg))));
