@@ -83,6 +83,8 @@
     const rgb = o.color || "233,230,223";
     const gamma = o.gamma ?? 1, gain = o.gain ?? 1, floor = o.floor ?? 0.06, fray = o.fray ?? 0.5, block = o.block ?? 0.94;
     const top = RAMP.length - 1;
+    // every cell's final value is kept (-1 where empty), so a scene can redraw single cells later (motion)
+    const L = new Float32Array(cols * rows).fill(-1);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         let l = at(c, r);
@@ -94,6 +96,7 @@
           if (l > floor * 0.4 && n > 0.985) { g.fillStyle = `rgba(${rgb},${(0.25 + rand() * 0.4).toFixed(2)})`; g.fillText("·", c * cw + cw / 2 + (rand() - 0.5) * cw * 3, r * ch + ch / 2 + (rand() - 0.5) * ch * 2); }
           continue;
         }
+        L[r * cols + c] = l;
         const x = c * cw, y = r * ch;
         if (l > block) {
           // the brightest cells are solid pixel blocks, the way light clips on a screen
@@ -105,7 +108,19 @@
         }
       }
     }
+    out.grid = { cols, rows, cw, ch, L, rgb, floor, block, top };
     return out;
+  }
+
+  // redraws one cell of an ascii canvas at a new value l (0–1); k nudges which glyph of the ramp it takes
+  function cell(out, c, r, l, k = 0) {
+    const G = out.grid, g = out.getContext("2d");
+    const x = c * G.cw, y = r * G.ch;
+    g.clearRect(x, y, G.cw, G.ch);
+    if (l < G.floor) return;
+    if (l > G.block) { g.fillStyle = `rgba(${G.rgb},${(0.7 + l * 0.3).toFixed(2)})`; g.fillRect(x + 0.5, y + 1, G.cw - 1, G.ch - 2); return; }
+    g.fillStyle = `rgba(${G.rgb},${(0.3 + l * 0.7).toFixed(2)})`;
+    g.fillText(RAMP[Math.max(1, Math.min(G.top, Math.round(l * G.top) + k))], x + G.cw / 2, y + G.ch / 2);
   }
 
   // a tiny dot screen: one round dot per cell, sized by how bright the picture is there
@@ -131,5 +146,5 @@
   }
 
   const ready = () => (document.fonts ? document.fonts.load(`500 12px "Geist Mono"`).catch(() => {}) : Promise.resolve());
-  window.SIGNAL = { ascii, halftone, rng, ready, MONO };
+  window.SIGNAL = { ascii, cell, halftone, rng, ready, MONO };
 })();

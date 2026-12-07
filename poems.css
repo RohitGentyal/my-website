@@ -143,16 +143,41 @@ body::after {
 .read span { display: inline-block; transition: translate .35s cubic-bezier(.34, 1.56, .64, 1); }
 .read:hover span { translate: 0 2px; }
 #poems-top { scroll-margin-top: 0; }
-/* the contents, at the foot of the first view: the poems are why anyone is here */
-.inside {
-  position: absolute; z-index: 4; left: 50%; bottom: 22px; translate: -50% 0;
-  display: flex; align-items: center; gap: 12px; white-space: nowrap;
+/* arrival: every visit is counted, and the visitor is told their number */
+.arrival {
+  position: absolute; z-index: 4; left: 50%; bottom: 22px; translate: -50% 0; margin: 0;
+  display: flex; align-items: baseline; gap: 14px; white-space: nowrap;
   font: 400 12px/1 var(--mono); color: var(--soft);
 }
-.inside a { color: var(--bone); text-decoration: underline; text-decoration-color: rgba(233, 230, 223, .3); text-underline-offset: 4px; transition: text-decoration-color .25s ease, color .25s ease; }
-.inside a:hover, .inside a:focus-visible { text-decoration-color: var(--signal); color: #fff; outline: none; }
-.inside .inside-k { color: var(--signal); text-decoration: none; letter-spacing: .12em; text-transform: uppercase; margin-right: 6px; }
-.inside-dot { color: var(--faint); }
+.arrival[hidden] { display: none; }
+.arr-k { color: var(--signal); letter-spacing: .2em; text-transform: uppercase; }
+.arr-n { color: var(--bone); letter-spacing: .06em; }
+.arr-n b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.arr-say { color: var(--faint); }
+.gate .trail { position: absolute; z-index: 1; }
+.gate .bfly { will-change: transform, opacity; }
+.gate .bfly canvas { will-change: transform; }
+.hud .track rect, .hud .track circle { transition: none; }
+/* the open: black bars part like a film starting, the picture comes in line by line, the words arrive, and
+   the camera pushes in, very slowly, for as long as you stay */
+.bars { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .bars { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+  .bars::before, .bars::after { content: ""; position: absolute; left: 0; right: 0; height: 16vh; background: #000; transition: transform 2.4s cubic-bezier(.7, 0, .2, 1) .5s; }
+  .bars::before { top: 0; transform-origin: top; }
+  .bars::after { bottom: 0; transform-origin: bottom; }
+  .gate.is-ready .bars::before, .gate.is-ready .bars::after { transform: scaleY(0); }
+  .gate [data-layer="sky"] { clip-path: inset(0 0 100% 0); transition: opacity 1.8s cubic-bezier(.22, 1, .36, 1) .15s, clip-path 3.4s cubic-bezier(.65, 0, .35, 1) .4s; }
+  .gate.is-ready [data-layer="sky"] { clip-path: inset(0 0 0 0); }
+  .gate.is-ready .gl { transform-origin: var(--o, 60% 35%); animation: push 46s ease-in-out 3.6s infinite alternate; }
+  @keyframes push { to { scale: 1.045; } }
+  .poster h1, .line, .door { opacity: 0; translate: 0 14px; filter: blur(8px); transition: opacity 1.4s ease, translate 1.6s cubic-bezier(.22, 1, .36, 1), filter 1.4s ease; }
+  .gate.is-ready .poster h1 { opacity: 1; translate: 0 0; filter: none; transition-delay: 1.5s; }
+  .gate.is-ready .line { opacity: 1; translate: 0 0; filter: none; transition-delay: 1.9s; }
+  .gate.is-ready .door { opacity: 1; translate: 0 0; filter: none; transition-delay: 2.3s; }
+  .arrival { animation: arrive 1.2s ease 2.4s both; }
+  @keyframes arrive { from { opacity: 0; } }
+}
 
 /* the writings' header: a readout, a title dim with its last words bright, a quiet line */
 .sec { position: relative; z-index: 1; padding: 72px 20px 8px; text-align: center; }
@@ -298,12 +323,12 @@ body::after {
   .p-top { padding: 18px 20px; }
   .p-note { display: none; }
   .poster, .door { left: 20px; right: 20px; max-width: none; text-align: left; }
-  .poster { bottom: 250px; }
+  .poster { bottom: 232px; }
   .poster h1 { font-size: 20vw; }
   .line { font-size: 20px; }
-  .door { bottom: 92px; }
-  .inside { left: 20px; right: 20px; translate: none; bottom: 24px; gap: 12px 10px; flex-wrap: wrap; }
-  .inside .inside-k { flex-basis: 100%; }
+  .door { bottom: 72px; }
+  .arrival { left: 20px; translate: none; bottom: 26px; gap: 10px; }
+  .arr-say { display: none; }
   .quote { max-width: 300px; }
   .hud .box text { font-size: 9px; }
   .hud .below text { display: none; }

@@ -648,14 +648,40 @@ const POEMS = [
   // All drawn in code, printed as glyphs by signal.js. Still: no parallax here (my ask, 2026-12-07).
   function elsewhere() {
     const hero = document.getElementById("gate");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let A = null;
     const L = {};
     hero.querySelectorAll(".gl").forEach((el) => { L[el.dataset.layer] = el; });
-    // the point of the page: say plainly, in the first view, that there are poems below and what they are
-    const inside = document.getElementById("inside");
-    if (inside) {
-      const say = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][POEMS.length] || POEMS.length;
-      inside.innerHTML = `<a class="inside-k" href="#poems-top">${say} poem${POEMS.length === 1 ? "" : "s"} below <span aria-hidden="true">↓</span></a>` +
-        POEMS.map((p) => `<a href="poem.html#${p.slug}">${p.title}</a>`).join('<span class="inside-dot" aria-hidden="true">·</span>');
+    // arrival: every visit to this page is counted (once a browser session, on the live site only) by a small
+    // public counter (Abacus, no key, no cookies: only the hit), and the visitor is told their number
+    const arrival = document.getElementById("arrival");
+    if (arrival) {
+      const live = !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname);
+      const KEY = "rohitgentyal-unmapped/arrivals";
+      const seen = live && sessionStorage.getItem("unmapped-arrival");
+      const ask = seen ? Promise.resolve(+seen)
+        : fetch(`https://abacus.jasoncameron.dev/${live ? "hit" : "get"}/${KEY}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+          if (d && live) sessionStorage.setItem("unmapped-arrival", d.value);
+          return d ? d.value : 0;
+        });
+      ask.then((n) => {
+        if (!Number.isFinite(n) || n < 1) return;
+        const th = n % 100 > 10 && n % 100 < 14 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+        const digits = Math.max(4, String(n).length);
+        arrival.setAttribute("aria-label", `You are arrival number ${n}, the ${n}${th} to land here.`);
+        arrival.innerHTML = `<span class="arr-k" aria-hidden="true">Arrival</span><span class="arr-n" aria-hidden="true">Nº <b>${"0".repeat(digits)}</b></span><span class="arr-say" aria-hidden="true">you are the ${n}${th} to land here</span>`;
+        arrival.hidden = false;
+        const b = arrival.querySelector("b");
+        if (still) { b.textContent = String(n).padStart(digits, "0"); return; }
+        // the number rolls up once the picture has opened
+        const t0 = performance.now() + 2600, dur = 1800;
+        const roll = (now) => {
+          const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 4);
+          b.textContent = String(Math.round(n * e)).padStart(digits, "0");
+          if (k < 1) requestAnimationFrame(roll);
+        };
+        requestAnimationFrame(roll);
+      }).catch(() => {});
     }
 
     function scene() {
@@ -664,7 +690,7 @@ const POEMS = [
       const rand = SIGNAL.rng(20261207);
       const cell = phone ? 4 : 5;
       const src = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); return [c, g]; };
-      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly, .one").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
+      const put = (el, c) => { el.querySelectorAll("canvas.ascii, .bfly, .one, .trail").forEach((n) => n.remove()); el.prepend(c); c.className = "ascii"; };
       const TAU = Math.PI * 2;
 
       // the frame: where the black hole hangs, where the horizon is, where the one person stands
@@ -703,38 +729,18 @@ const POEMS = [
       // the side of the disk turning toward us is brighter (left), the side turning away dimmer
       const beam = (x) => 1.25 - 0.55 * Math.max(-1, Math.min(1, (x - cx) / (R * 3)));
 
-      // the far city, folded up over the sky and hanging upside down. The fold curves: the blocks are tall and
-      // near at the sides and shrink away toward the middle, and they part round the black hole, so the sky
-      // reads as the inside of a bent world. Clean silhouettes (a dim body, lit sides, a bright roofline
-      // facing us, a few lit windows in rows), not noise.
+      // far off, another galaxy, tilted: the only other place out here, turning too slowly to see
       {
-        const band = phone ? H * 0.09 : H * 0.22;
-        const half = Math.max(cx, W - cx), gap = R * (phone ? 1.7 : 2.05);
-        for (let x = -6; x < W + 6;) {
-          const w = (phone ? 12 : 22) + rand() * (phone ? 18 : 38);
-          const mid = x + w / 2, d = Math.abs(mid - cx);
-          if (d < gap) { x += w; continue; }
-          const e = Math.min(1, (d - gap) / (half - gap));           // 0 by the hole … 1 at the edge
-          const h = band * (0.3 + 0.9 * Math.pow(e, 1.1)) * (0.82 + rand() * 0.3);
-          const a = 0.5 + 0.5 * e;                                   // far blocks fade into the haze
-          const bw = w - (phone ? 3 : 5);
-          g.fillStyle = `rgba(255,255,255,${(0.2 * a).toFixed(3)})`; g.fillRect(x, 0, bw, h);
-          g.strokeStyle = `rgba(255,255,255,${(0.7 * a).toFixed(3)})`; g.lineWidth = 3;
-          g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.moveTo(x + bw, 0); g.lineTo(x + bw, h); g.stroke();
-          g.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.lineWidth = 6;
-          g.beginPath(); g.moveTo(x, h); g.lineTo(x + bw, h); g.stroke();
-          // lit windows in tidy rows, only some
-          g.fillStyle = `rgba(255,255,255,${(0.95 * a).toFixed(3)})`;
-          for (let wy = h - 12; wy > 8; wy -= 12) {
-            if (rand() < 0.45) continue;
-            for (let wx = x + 5; wx < x + bw - 6; wx += 8) if (rand() > 0.5) g.fillRect(wx, wy, 3, 4);
-          }
-          // now and then an antenna, hanging down from a roof
-          if (rand() > 0.82) { g.lineWidth = 3; g.beginPath(); g.moveTo(x + bw * 0.6, h); g.lineTo(x + bw * 0.6, h + band * 0.18 * a); g.stroke(); }
-          x += w + (rand() > 0.8 ? rand() * 14 : 0);
+        const gx = phone ? W * 0.2 : W * 0.17, gy = phone ? H * 0.1 : H * 0.21, gr = phone ? W * 0.12 : H * 0.17, rot = -0.35;
+        glow(gx, gy, gr * 0.45, gr * 0.2, 0.55, rot);
+        for (let i = 0; i < 9000; i++) {
+          const arm = i % 2, t = Math.pow(rand(), 0.7) * 3.4;
+          const a = t * 1.9 + arm * Math.PI + (rand() - 0.5) * 0.55;
+          const r = gr * (0.05 + t / 3.4) * (0.9 + rand() * 0.2);
+          const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.42;
+          g.fillStyle = `rgba(255,255,255,${(((1 - t / 3.4) * 0.5 + 0.06) * rand()).toFixed(3)})`;
+          g.fillRect(gx + x * Math.cos(rot) - y * Math.sin(rot), gy + x * Math.sin(rot) + y * Math.cos(rot), 1.6, 1.6);
         }
-        // the fold's edge: a soft glow where the far city meets the sky
-        glow(cx, 0, half * 1.1, band * 0.9, 0.05);
       }
 
       // the black hole. First the back of its disk, bent by gravity over the top and under the bottom
@@ -793,7 +799,22 @@ const POEMS = [
       }
       // the faintest haze, so the dark has depth
       for (let i = 0; i < 10; i++) glow(rand() * W, horizon * (0.3 + rand() * 0.7), W * (0.06 + rand() * 0.1), H * (0.03 + rand() * 0.05), (0.015 + rand() * 0.03).toFixed(3), rand() * Math.PI);
-      put(L.sky, SIGNAL.ascii(c, { w: W, h: H, cell, gamma: 0.9, gain: 1.2, floor: 0.05, fray: 0.45, shift: 8, seed: 57, block: 0.975 }));
+      const sky = SIGNAL.ascii(c, { w: W, h: H, cell, gamma: 0.9, gain: 1.2, floor: 0.05, fray: 0.45, shift: 8, seed: 57, block: 0.975 });
+      put(L.sky, sky);
+      // the cells that move: the disk's light streams round the hole; everything else shimmers like a live
+      // signal, slower the closer it is to the hole, frozen at its edge (time runs slower there)
+      const G = sky.grid, disk = [], rest = [];
+      for (let r = 0; r < G.rows; r++) for (let k = 0; k < G.cols; k++) {
+        const l = G.L[r * G.cols + k];
+        if (l < 0) continue;
+        const x = (k + 0.5) * G.cw, y = (r + 0.5) * G.ch, d = Math.hypot(x - cx, y - cy) / R;
+        if (Math.abs(y - cy) < R * 0.3 && Math.abs(x - cx) < R * 3.9) disk.push([k, r, l, (x - cx) / R * 2.4]);
+        else if (d > 0.98 && d < 1.95) disk.push([k, r, l, Math.atan2(y - cy, x - cx) * 3]);
+        else rest.push([k, r, l, Math.max(0, Math.min(1, (d - 1.4) / 4))]);
+      }
+      const trail = document.createElement("canvas");
+      trail.className = "trail";
+      L.sky.appendChild(trail);
 
       // the one person, small, standing on the ground, back to us, one hand raised to what is leaving
       const hand = [fx + fh * 0.26, feet - fh * 1.08];
@@ -854,18 +875,22 @@ const POEMS = [
         return `<g class="box ${cls}"><rect x="${l.toFixed(1)}" y="${t.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/>` +
           (say ? `<text x="${l.toFixed(1)}" y="${(t - 20).toFixed(1)}">x: ${pad(x, 4)} y: ${pad(y, 4)}<tspan x="${l.toFixed(1)}" dy="13">${say}</tspan></text>` : "") + "</g>";
       };
-      // the butterfly's dust, a trail from the hand
-      let dust = "";
-      for (let i = 0; i < 26; i++) {
-        const t = rand(), x = hand[0] + (bx - hand[0]) * t + (rand() - 0.5) * bs * 0.3, y = hand[1] + (by - hand[1]) * t + (rand() - 0.5) * bs * 0.3;
-        dust += `<circle class="dust" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + rand() * 1.1).toFixed(2)}" opacity="${(0.25 + rand() * 0.6).toFixed(2)}"/>`;
-      }
       L.sky.querySelector(".hud")?.remove();
-      L.sky.insertAdjacentHTML("beforeend", `<svg class="hud" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dust}` +
-        tag(cx, cy, R * 2.3, R * 2.3, "1 hour here: a childhood out there") +
-        tag(bx, by, bs * 1.1, bs * 1.05, "status: unsaid", "accent") +
-        tag(fx, feet - fh / 2, fh * 0.7, fh * 1.15, "population: one", phone ? "below" : "") +
+      L.sky.insertAdjacentHTML("beforeend", `<svg class="hud" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">` +
+        tag(cx, cy, R * 2.3, R * 2.3, "out there: 0y 000d 00h", "clock") +
+        tag(bx, by, bs * 1.1, bs * 1.05, "status: leaving", "accent track") +
         "</svg>");
+      const hud = L.sky.querySelector(".hud");
+      hud.querySelector(".clock text").firstChild.nodeValue = "here 00:00:00";
+      // where the butterfly goes: up and round into the edge of the hole, which it never quite reaches
+      const side = bx < cx ? -1 : 1;
+      const E = [cx + side * R * 0.5, cy + R * 1.2], C = [bx + side * R * 0.8, (by + E[1]) / 2 - R * 0.2];
+      // the dust canvas covers only the butterfly's path, so clearing it each frame stays cheap
+      const pad2 = bs, tx0 = Math.min(bx, C[0], E[0]) - pad2, ty0 = Math.min(by, C[1], E[1]) - pad2;
+      trail.width = Math.ceil(Math.max(bx, C[0], E[0]) + pad2 - tx0); trail.height = Math.ceil(Math.max(by, C[1], E[1]) + pad2 - ty0);
+      Object.assign(trail.style, { left: `${48 + tx0}px`, top: `${ty0}px`, width: `${trail.width}px`, height: `${trail.height}px` });
+      A = { sky, disk, rest, trail, tg: trail.getContext("2d"), wrap: L.sky.querySelector(".bfly"), wings: [...L.sky.querySelectorAll(".bfly canvas")],
+        bx, by, bs, C, E, cx, cy, tx0, ty0, clock: hud.querySelector(".clock text"), track: hud.querySelector(".track"), t0: performance.now() };
     }
 
     // a butterfly of light, seen a little from the side: the near wings full, the far ones foreshortened,
@@ -912,8 +937,69 @@ const POEMS = [
     }
 
 
+    // ---- motion (2026-12-07, my ask: "add animations"): the disk turns, the sky shimmers slower toward the
+    // hole, the butterfly falls toward it and freezes at its edge, the instruments track it and keep two clocks
+    let raf = 0, last = 0, frame = 0, flap = 0;
+    const hms = (t) => `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t / 60) % 60)}:${pad(Math.floor(t) % 60)}`;
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      if (!A) return;
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      const t = (now - A.t0) / 1000;
+      frame++;
+      if (frame % 3 === 0) {
+        // the disk, half its cells each frame
+        const D = A.disk;
+        for (let i = (frame / 3) % 2; i < D.length; i += 2) {
+          const [k, r, l, ph] = D[i];
+          SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.6 + 0.55 * (0.5 + 0.5 * Math.sin(ph - t * 1.5)))));
+        }
+        // the shimmer: a few cells a frame change glyph, as often as their clock allows
+        const S = A.rest;
+        for (let i = 0; i < 260; i++) {
+          const [k, r, l, w] = S[(Math.random() * S.length) | 0];
+          if (Math.random() < w) SIGNAL.cell(A.sky, k, r, Math.min(1, l * (0.8 + Math.random() * 0.35)), Math.random() < 0.5 ? -1 : 1);
+        }
+      }
+      // the butterfly: leaves the hand, falls toward the hole, slows, shrinks and fades at its edge; then the next
+      const T = 15, u = (t % T) / T, kk = 3.4, p = (1 - Math.exp(-kk * u)) / (1 - Math.exp(-kk)), q = 1 - p;
+      const X = q * q * A.bx + 2 * q * p * A.C[0] + p * p * A.E[0] + Math.sin(t * 1.3) * A.bs * 0.06 * q;
+      const Y = q * q * A.by + 2 * q * p * A.C[1] + p * p * A.E[1] + Math.cos(t * 1.7) * A.bs * 0.05 * q;
+      const s = 1 - 0.82 * p, o = Math.min(1, u / 0.05) * Math.min(1, (1 - p) / 0.25);
+      flap += dt * Math.PI * 2 * 2.6 * (1 - 0.95 * p);
+      A.wrap.style.transform = `translate(${(X - A.bx).toFixed(1)}px, ${(Y - A.by).toFixed(1)}px) scale(${s.toFixed(3)})`;
+      A.wrap.style.opacity = o.toFixed(3);
+      const sx = (0.28 + 0.72 * Math.abs(Math.cos(flap))).toFixed(3);
+      for (const cv of A.wings) cv.style.transform = `scaleX(${sx})`;
+      // its dust, fading behind it
+      const tg = A.tg;
+      tg.globalCompositeOperation = "destination-out"; tg.fillStyle = "rgba(0,0,0,.03)"; tg.fillRect(0, 0, A.trail.width, A.trail.height);
+      tg.globalCompositeOperation = "source-over"; tg.fillStyle = `rgba(158,197,255,${(0.55 * o).toFixed(2)})`;
+      for (let i = 0; i < 2; i++) tg.fillRect(X - A.tx0 + (Math.random() - 0.5) * A.bs * 0.3 * s, Y - A.ty0 + (Math.random() - 0.5) * A.bs * 0.3 * s, 1.5, 1.5);
+      // the tracker follows it
+      const tr = A.track, w = A.bs * 1.1 * s, h = A.bs * 1.05 * s, bl = X - w / 2, bt = Y - h / 2;
+      const rc = tr.querySelector("rect"), dot = tr.querySelector("circle"), tx = tr.querySelector("text"), ts = tx.querySelector("tspan");
+      rc.setAttribute("x", bl.toFixed(1)); rc.setAttribute("y", bt.toFixed(1)); rc.setAttribute("width", w.toFixed(1)); rc.setAttribute("height", h.toFixed(1));
+      dot.setAttribute("cx", X.toFixed(1)); dot.setAttribute("cy", Y.toFixed(1));
+      tx.setAttribute("x", bl.toFixed(1)); tx.setAttribute("y", (bt - 20).toFixed(1)); ts.setAttribute("x", bl.toFixed(1));
+      tr.style.opacity = Math.max(0.15, o).toFixed(2);
+      if (frame % 4 === 0) {
+        tx.firstChild.nodeValue = `x: ${pad(X, 4)} y: ${pad(Y, 4)}`;
+        ts.textContent = p < 0.12 ? "status: leaving" : p < 0.8 ? "status: unsaid" : "status: still falling";
+        // two clocks: one hour here is seven years out there
+        const there = t * 61362, yr = 31557600;
+        A.clock.firstChild.nodeValue = `here ${hms(t)}`;
+        A.clock.querySelector("tspan").textContent = `out there: ${Math.floor(there / yr)}y ${pad(Math.floor((there % yr) / 86400), 3)}d ${pad(Math.floor((there % 86400) / 3600))}h`;
+      }
+    }
+    const run = (on) => { cancelAnimationFrame(raf); raf = 0; last = 0; if (on && !still) raf = requestAnimationFrame(tick); };
+    new IntersectionObserver(([e]) => run(e.isIntersecting)).observe(hero);
+
     let W = 0, H = 0;
-    const build = () => { W = hero.clientWidth; H = hero.clientHeight; scene(); hero.classList.add("is-ready"); };
+    const build = () => {
+      W = hero.clientWidth; H = hero.clientHeight; scene(); hero.classList.add("is-ready");
+      hero.style.setProperty("--o", `${(A.cx + 48).toFixed(0)}px ${A.cy.toFixed(0)}px`);
+    };
     SIGNAL.ready().then(build);
     addEventListener("resize", () => { if (Math.abs(hero.clientWidth - W) > 40 || Math.abs(hero.clientHeight - H) > 40) { clearTimeout(build.t); build.t = setTimeout(build, 250); } });
   }
