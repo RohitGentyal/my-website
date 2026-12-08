@@ -1389,7 +1389,12 @@ void main() {
     g.clearColor(0, 0, 0, 0);
     g.clear(g.COLOR_BUFFER_BIT);
     g.useProgram(sh.shapes);
-    g.uniform2f(sh.uS.uSize, W, H);
+    // the shapes are placed in device pixels (× dpr), so they map onto the texture's own pixel size.
+    // (2026-12-08 bug: this was W, H in CSS px, so at any zoom or display scale but 100% every shadow
+    // was scaled from the top-left corner: zoomed out they floated up into the sky, zoomed in they slid
+    // down onto the path. Never pass CSS sizes to a shader that works in device pixels; run
+    // tools/check-scale.js after touching any canvas or shader here.)
+    g.uniform2f(sh.uS.uSize, w, h);
     g.uniform1f(sh.uS.uDpr, sh.dpr);
     g.bindVertexArray(sh.vao);
     g.bindBuffer(g.ARRAY_BUFFER, sh.inst);
