@@ -109,7 +109,7 @@ I asked for an honest review, then "fix the rest" (everything except the NU case
 
 ## Poems side: back to the Roman look (2026-12-08, my ask: "make the rome type build as it was in the poems section")
 
-**The Roman ELSEWHERE build is live again**, exactly as it was before the signal rebuild (poems.html, poem.html, poems.css, poems.js, poems-art.js, the gate WebPs and laurel cursors restored from d5c20c1; signal.js and the crosshair cursors removed; the hill's poems line floods with sky again; the Abacus host is out of the CSP). The poems themselves (Folded, Garden, Mansion) were unchanged by the signal rebuild. The UNMAPPED notes below are history; the Roman notes under Current state apply again, and my rules include the Roman look again (Cinzel titles, sky #3f78c6, warm paper #f6f3ec).
+**The Roman ELSEWHERE build is live again**, exactly as it was before the signal rebuild (poems.html, poem.html, poems.css, poems.js, poems-art.js, the gate WebPs and laurel cursors restored from d5c20c1; signal.js and the crosshair cursors removed; the hill's poems line floods with sky again; the Abacus host is out of the CSP). The poems themselves (Folded, Garden, Mansion) were unchanged by the signal rebuild. The "The poems" kicker above "Written in quiet hours" was removed (2026-12-08, my ask). The UNMAPPED notes below are history; the Roman notes under Current state apply again, and my rules include the Roman look again (Cinzel titles, sky #3f78c6, warm paper #f6f3ec).
 
 ## Arrows are Hugeicons (2026-12-08, my ask: "use the huge icons in the main website, fix the arrows, some are missing and some are not good")
 
