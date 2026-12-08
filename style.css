@@ -739,3 +739,10 @@ a.hob { color: var(--ink); }
 .flight-plane img { height: auto; aspect-ratio: 100 / 60; }
 /* back from the playground (#back): its graph paper covers the hill from the first paint until plane.js closes it */
 .from-play body::after { content: ""; position: fixed; inset: 0; z-index: 60; background-color: #f3efe4; background-image: linear-gradient(rgba(52, 86, 160, .085) 1px, transparent 1px), linear-gradient(90deg, rgba(52, 86, 160, .085) 1px, transparent 1px); background-size: 28px 28px; background-position: -1px -1px; }
+
+/* Arrows (2026-12-08, my ask: use Hugeicons, fix missing / poor arrows): every arrow on the site is a Hugeicons
+   stroke icon (free set, MIT): ArrowUpRight01 leaves the site, ArrowRight02 goes on, ArrowLeft02 goes back */
+.hi { display: inline-block; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; flex: none; }
+.foot-cols a .hi { width: .85em; height: .85em; margin-left: 1px; opacity: .7; }
+.exp .when .hi { width: .9em; height: .9em; margin: 0 2px; }
+.quip .hi { width: .95em; height: .95em; margin-left: 2px; }

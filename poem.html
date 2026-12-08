@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A poem — Rohit</title>
   <meta name="description" content="A poem by Rohit.">
-  <meta name="theme-color" content="#050506">
+  <meta name="theme-color" content="#f6f3ec">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="poems.css?v=63">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="poems.css?v=40">
 </head>
-<!-- one poem, opened from its row on poems.html (poem.html#<slug>); poems.js renders it and its journey -->
+<!-- one poem, opened from its card on poems.html (poem.html#<slug>); poems.js renders it and its journey -->
 <body data-view="read">
-  <header class="p-top">
+  <header class="p-top on-paper">
     <a class="back" href="poems.html#poems-top"><span aria-hidden="true">←</span> All poems</a>
-    <span class="p-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="p-mark" id="seal" role="img" aria-label="Rohit, poems"></span>
     <span></span>
   </header>
 
@@ -24,11 +24,12 @@
   </main>
 
   <footer class="p-foot">
+    <div class="sprig" id="sprig-foot"></div>
     <p>© <span id="yr"></span> Rohit · <a class="back" href="poems.html#poems-top">All poems</a> · <a class="back" href="index.html" data-turn="paper">Back to the hill</a></p>
   </footer>
 
-  <script src="signal.js?v=3"></script>
-  <script src="poems.js?v=52"></script>
-  <script src="turn.js?v=6"></script>
+  <script src="poems-art.js?v=8"></script>
+  <script src="poems.js?v=23"></script>
+  <script src="turn.js?v=5"></script>
 </body>
 </html>

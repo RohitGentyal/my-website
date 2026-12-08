@@ -5,38 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Poems — Rohit</title>
   <meta name="description" content="Short poems by Rohit, written in quiet hours.">
-  <meta name="theme-color" content="#050506">
+  <meta name="theme-color" content="#3f78c6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="poems.css?v=63">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/poems/scene.webp" fetchpriority="high">
+  <link rel="stylesheet" href="poems.css?v=40">
 </head>
 <body>
   <div class="veil" aria-hidden="true"></div>
 
   <header class="p-top">
     <a class="back" href="index.html" data-turn="paper"><span aria-hidden="true">←</span> Back to the hill</a>
-    <span class="p-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="p-note" aria-hidden="true">time here · not yet</span>
+    <span class="p-mark" id="seal" role="img" aria-label="Rohit, poems"></span>
+    <span></span>
   </header>
 
-  <section class="gate" id="gate" aria-label="Unmapped, drawn in glyphs at an impossible scale: a black hole hangs over a land that runs to the horizon, its long flat disk of streaming light turning round a clean dark shadow; a far galaxy; a blue butterfly of light rises from the ground and falls toward the black hole, slowing and fading at its edge">
-    <div class="gl" data-layer="stars"></div>
-    <div class="gl" data-layer="sky"></div>
-    <div class="gl" data-layer="near"></div>
+  <section class="gate" id="gate" aria-label="A sunlit classical gate: marble columns framing a blue sky, snowy mountains and a green valley, with white flowers in front">
+    <img class="gl g-sky" src="assets/poems/scene.webp" width="1536" height="864" alt="" fetchpriority="high" decoding="async">
+    <img class="gl g-front" src="assets/poems/columns.webp" width="1536" height="864" alt="" decoding="async">
+    <img class="gl g-near" src="assets/poems/flowers.webp" width="1536" height="864" alt="" decoding="async">
     <div class="poster" id="poster">
-      <h1>Unmapped</h1>
-      <p class="line">Time runs slower here. The light bends, the instruments are guessing, <em>and the things I never said float free.</em></p>
-    </div>
-    <div class="door" id="door">
-      <p class="quote">Some nights the words won’t let me sleep. So I let them out here.</p>
+      <div class="rule" aria-hidden="true"><i>✦</i><i>✦</i></div>
+      <h1>Elsewhere</h1>
+      <div class="rule" aria-hidden="true"><i>✦</i><i>✦</i></div>
+      <p class="line">“Every mind has a country it never speaks of. You’ve just crossed into mine.”</p>
+      <p class="quote">Some nights the words won’t let me sleep.<br>So I let them out here.</p>
       <a class="read" href="#poems-top">Read the poems <span aria-hidden="true">↓</span></a>
     </div>
-    <p class="arrival" id="arrival" role="status" hidden></p>
   </section>
 
   <section class="sec" id="poems-top">
-    <h2 class="sec-title"><span>Written in</span> quiet hours</h2>
+    <p class="kicker">The poems</p>
+    <div class="rule" aria-hidden="true"><i>✦</i><i>✦</i></div>
+    <h2 class="sec-title">Written in quiet hours</h2>
+    <div class="rule" aria-hidden="true"><i>✦</i><i>✦</i></div>
     <p class="sub">Unfinished. Unedited. Mostly true.</p>
   </section>
 
@@ -45,11 +48,12 @@
   </main>
 
   <footer class="p-foot">
+    <div class="sprig" id="sprig-foot"></div>
     <p>© <span id="yr"></span> Rohit · <a class="back" href="index.html" data-turn="paper">Back to the hill</a></p>
   </footer>
 
-  <script src="signal.js?v=3"></script>
-  <script src="poems.js?v=52"></script>
-  <script src="turn.js?v=6"></script>
+  <script src="poems-art.js?v=8"></script>
+  <script src="poems.js?v=23"></script>
+  <script src="turn.js?v=5"></script>
 </body>
 </html>

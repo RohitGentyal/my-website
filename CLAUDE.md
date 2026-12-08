@@ -107,7 +107,15 @@ I asked for an honest review, then "fix the rest" (everything except the NU case
 - **Section labels** are in the hill's italic Instrument Serif (20px), tying the page to the hero. The hero's screen-reader description follows day / night (`showMode` in scene.js).
 - **Still open (needs me):** the NU case study, and any real outcomes/metrics to show. (CV PDF: done 2026-11-20, see Top-bar mark.)
 
-## Poems side rebuilt: UNMAPPED (first ELSEWHERE) as a signal (2026-12-07, my ask: "full replace it")
+## Poems side: back to the Roman look (2026-12-08, my ask: "make the rome type build as it was in the poems section")
+
+**The Roman ELSEWHERE build is live again**, exactly as it was before the signal rebuild (poems.html, poem.html, poems.css, poems.js, poems-art.js, the gate WebPs and laurel cursors restored from d5c20c1; signal.js and the crosshair cursors removed; the hill's poems line floods with sky again; the Abacus host is out of the CSP). The poems themselves (Folded, Garden, Mansion) were unchanged by the signal rebuild. The UNMAPPED notes below are history; the Roman notes under Current state apply again, and my rules include the Roman look again (Cinzel titles, sky #3f78c6, warm paper #f6f3ec).
+
+## Arrows are Hugeicons (2026-12-08, my ask: "use the huge icons in the main website, fix the arrows, some are missing and some are not good")
+
+Every arrow on the hill and the Vantyx case study is a Hugeicons free stroke icon (MIT, @hugeicons/core-free-icons 4.4.0, credited in README.md) inlined as SVG with class `.hi` (style.css, case.css): ArrowUpRight01 for links that leave the site (Resume, the Genzo card and footer link, the live concept), ArrowRight02 for going on (the Vantyx card, the poems line, date ranges and the case-study metrics, read aloud as "to"), ArrowLeft02 for back. Added where missing: footer Playground, LinkedIn, Twitter. The cursor bubbles (quips.js) swap a trailing ↗ / → for the same icons. The poems pages keep their own Roman arrows.
+
+## (History) Poems side rebuilt: UNMAPPED (first ELSEWHERE) as a signal (2026-12-07, my ask: "full replace it")
 
 **This replaces the Roman look completely.** Every Roman note above and below (the gate images, Cinzel, the seal, laurel sprigs and cursor, sky blue on warm paper, Roman numerals) is history.
 - **References (mine):** four images (a halftone hand, light curtains, a particle man on particle dunes, two reaching hands) and three Pinterest pins / two videos (Grid Displacement Effect: a tree breaking into displaced pixel blocks; "I TOLD U": a butterfly of light watched by tracking boxes with x / y readouts; "Human evolution": a tiny glowing figure pulled up by a beam from a galaxy). The pattern: one small living thing made of particles or glyphs, lit by something far bigger, in darkness, observed.

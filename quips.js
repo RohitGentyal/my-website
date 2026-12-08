@@ -85,9 +85,17 @@
   let host = null, lines = null;
   let mx = 0, my = 0, x = 0, y = 0, raf = 0, placed = false;
 
+  // a line ending in ↗ or → gets the Hugeicons arrow (style.css, .hi) instead of the font glyph
+  const ARROW = {
+    "↗": '<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.65C9 6.65 15.94 6.11 16.92 7.08C17.89 8.06 17.35 15 17.35 15M16.5 7.5L6.5 17.5"/></svg>',
+    "→": '<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 12H5"/><path d="M13 18C13 18 19 13.58 19 12C19 10.42 13 6 13 6"/></svg>',
+  };
   const say = (text) => {
-    if (sayEl.textContent === text) return;
-    sayEl.textContent = text;
+    if (sayEl.dataset.text === text) return;
+    sayEl.dataset.text = text;
+    const end = text.slice(-1);
+    if (ARROW[end]) { sayEl.textContent = text.slice(0, -1); sayEl.insertAdjacentHTML("beforeend", ARROW[end]); }
+    else sayEl.textContent = text;
     sayEl.classList.remove("is-new");
     void sayEl.offsetWidth; // restart the roll
     sayEl.classList.add("is-new");
