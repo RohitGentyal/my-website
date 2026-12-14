@@ -1,7 +1,7 @@
 // The door to the playground: a paper plane resting on the hill's grass.
 // Click it: it takes off to the right, goes round the sky, comes back in from the
 // left and slices straight across the screen; the cut opens onto the playground's
-// graph paper and the playground opens on that same paper (playground's play.js).
+// night village and the playground decodes its ASCII world out of that same cut (playground's game.js).
 (() => {
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const URL_PLAYGROUND = local ? "http://localhost:5176/" : "https://rohitgentyal-playground.vercel.app/";
@@ -149,6 +149,12 @@
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+  // the playground is a night village drawn in glyphs: what shows through the cut is
+  // its dark, with faint grass strokes in the same 6×10 cells (playground's game.js)
+  const NIGHT = (id) => `<pattern id="${id}" width="12" height="20" patternUnits="userSpaceOnUse">
+    <rect width="12" height="20" fill="#05060a"/>
+    <text x="3" y="8" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="rgba(80,150,90,.38)">/</text>
+    <text x="9" y="18" font-family="ui-monospace, Consolas, monospace" font-size="9" fill="rgba(80,150,90,.22)">|</text></pattern>`;
   let flying = false;
   function fly() {
     if (flying) return;
@@ -163,15 +169,14 @@
     const big = Math.round(w0 * 2.2), bigH = big * 0.6;
     const flatDart = DART;
 
-    // the slit: the playground's own graph paper (same colours and grid as its page),
-    // shown through a cut that opens across the screen; crisp dark edges on the cut
+    // the slit: the playground's night (its ASCII village, dark, faint grass strokes),
+    // shown through a cut that opens across the screen; rift-pink edges on the cut
     const yL = H * 0.4, yR = H * 0.56;
     const layer = document.createElement("div");
     layer.className = "flight";
     layer.innerHTML = `
       <svg class="flight-slit" width="${W}" height="${H}">
-        <defs><pattern id="pf-grid" width="28" height="28" patternUnits="userSpaceOnUse" x="-1" y="-1">
-          <rect width="28" height="28" fill="#f3efe4"/><path d="M0 0H28M0 0V28" stroke="rgba(52,86,160,.085)" stroke-width="2"/></pattern></defs>
+        <defs>${NIGHT("pf-grid")}</defs>
         <polygon fill="url(#pf-grid)"/><polyline class="edge e1"/><polyline class="edge e2"/>
         <line class="cut" x1="0" y1="${yL}" x2="0" y2="${yL}"/>
       </svg>
@@ -244,7 +249,7 @@
           cut.setAttribute("x2", W); cut.setAttribute("y2", yR);
         }
         // then the cut opens, the left end first (it was cut first), wider and wider
-        // until the playground's paper fills the screen
+        // until the playground's night fills the screen
         if (t >= OPEN_AT) {
           const o = (t - OPEN_AT) / T.open;
           if (o >= 1.12) { location.href = URL_PLAYGROUND + "#plane"; return; }
@@ -262,7 +267,7 @@
   btn.addEventListener("click", fly);
 
   // ------------------------------------------------------------ home again
-  // Back from the playground (#back): the hill opens with the playground's graph paper
+  // Back from the playground (#back): the hill opens with the playground's night
   // over it (html.from-play, from the first paint). The paper closes back into the cut,
   // right end first and left end last (the way in, backwards), the hill shows through,
   // and the plane glides in from the top left and settles on its spot on the grass.
@@ -273,8 +278,7 @@
     layer.className = "flight";
     layer.innerHTML = `
       <svg class="flight-slit" width="${W}" height="${H}">
-        <defs><pattern id="pb-grid" width="28" height="28" patternUnits="userSpaceOnUse" x="-1" y="-1">
-          <rect width="28" height="28" fill="#f3efe4"/><path d="M0 0H28M0 0V28" stroke="rgba(52,86,160,.085)" stroke-width="2"/></pattern></defs>
+        <defs>${NIGHT("pb-grid")}</defs>
         <polygon fill="url(#pb-grid)" points="0,${-H} ${W},${-H} ${W},${2 * H} 0,${2 * H}"/><polyline class="edge e1"/><polyline class="edge e2"/>
         <line class="cut" x1="0" y1="${yL}" x2="${W}" y2="${yR}" style="opacity:0"/>
       </svg>
