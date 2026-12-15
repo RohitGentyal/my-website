@@ -184,6 +184,8 @@ Earlier (2026-10-27): scroll parallax, larger type, darker greys, link hover und
 
 ## Playground door, the paper plane (2026-12-06, my ask; LIVE)
 
+- **Latest (2026-12-15, my ask: a better entry from my main site):** after the slice, the cut no longer opens onto a fill: the hill fades to black around it and only the lit cut is left; the playground's loader picks up that same slanted line (40% to 56% of the height) and fills it as the village loads. The older notes below about what the cut opens onto are history.
+
 - A paper dart lies on the hill's grass just uphill of the sandy path (`plane.js`; scene.js publishes the spot as `window.hillPlane` right after `drawPath()`, using no random numbers so the painting is unchanged; 53% across on desktop, 70% on phones). Lying flat in perspective, moonlit at night (filter on the small plane only). Hover: it lifts and noses up, an italic "Playground" tag appears (always shown on touch screens).
 - Click: it hops off and flies out of the top right, is gone for a moment, comes back in from the left swinging down to the middle and growing to half the screen, then unfolds flat (clip-path from the dart's outline to the whole screen) into one sheet of cream paper with its creases, and opens the playground at `#plane`, where that sheet tears down the middle (the playground's `play.js`). ~3.1 s. Reduced motion: goes straight there. Back button puts it back on the grass.
 - Footer Work column: Vantyx, Genzo ↗, Playground (plain link).

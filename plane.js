@@ -252,12 +252,12 @@
         // until the playground's night fills the screen
         if (t >= OPEN_AT) {
           const o = (t - OPEN_AT) / T.open;
-          if (o >= 1.12) { location.href = URL_PLAYGROUND + "#plane"; return; }
-          const gl = easeInOut(clamp(o, 0, 1)) * H * 1.1, gr = easeInOut(clamp((o - 0.12) / 0.88, 0, 1)) * H * 1.1;
-          const top = `0,${(yL - gl).toFixed(1)} ${W},${(yR - gr).toFixed(1)}`, bot = `${W},${(yR + gr).toFixed(1)} 0,${(yL + gl).toFixed(1)}`;
-          slit.setAttribute("points", top + " " + bot);
-          e1.setAttribute("points", top); e2.setAttribute("points", bot);
-          cut.style.opacity = String(1 - clamp(o * 3, 0, 1));
+          // the hill goes dark around the cut and only the line is left, still lit: the
+          // playground's loader picks up this same line, in the same place, and fills it
+          if (o >= 1.05) { location.href = URL_PLAYGROUND + "#plane"; return; }
+          if (!slit.dataset.black) { slit.dataset.black = "1"; slit.setAttribute("fill", "#020304"); slit.setAttribute("points", `0,0 ${W},0 ${W},${H} 0,${H}`); }
+          slit.style.opacity = String(easeInOut(clamp(o, 0, 1)));
+          cut.style.opacity = String(1 - 0.55 * clamp(o, 0, 1));
         }
       }
       requestAnimationFrame(frame);
